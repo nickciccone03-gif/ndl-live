@@ -12,7 +12,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const { chromium } = createRequire("C:/Users/nickc/Developer/NDL Assistant/package.json")("playwright");
 const PORT = 4173, BASE = `http://localhost:${PORT}/`;
 // Every route the site serves; later phases add to this list.
-export const ROUTES = ["/", "/week/1", "/week/11", "/week/11/game/0", "/week/12/game/2", "/standings", "/standings?sort=pf&dir=desc", "/draft", "/teams", "/team/0012", "/team/0010", "/team/9999", "/rivals", "/rivals?team=0012", "/rivals/0012/0004", "/history", "/history/all-time", "/history/records", "/history/records?r=lossStreak", "/history/trades", "/history/trades?open=0007", "/history/drafts", "/history/drafts?t=0012", "/season/2025", "/season/2015", "/season/2026", "/season/1999", "/rules", "/rules/trades", "/nowhere"];
+export const ROUTES = ["/", "/week/1", "/week/11", "/week/11/game/0", "/week/12/game/2", "/standings", "/standings?sort=pf&dir=desc", "/standings/odds", "/draft", "/teams", "/team/0012", "/team/0010", "/team/9999", "/rivals", "/rivals?team=0012", "/rivals/0012/0004", "/history", "/history/all-time", "/history/records", "/history/records?r=lossStreak", "/history/trades", "/history/trades?open=0007", "/history/drafts", "/history/drafts?t=0012", "/season/2025", "/season/2015", "/season/2026", "/season/1999", "/rules", "/rules/trades", "/nowhere"];
 const WIDTHS = [320, 393, 768, 1280];
 const SCREEN_WIDTHS = { 393: 852, 1280: 900 };
 const FIRST_SEASON = 2015, LAST_FINISHED = 2025;
@@ -82,10 +82,12 @@ try {
       const errors = [];
       // Sleeper has no image for some players and avatars; those fall back to a chip, so their misses are expected.
       // Other failed loads are caught by URL below, so the browser's generic "Failed to load resource" line is skipped.
-      const expected = (u) => /sleepercdn\.com\//.test(u);
-      page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+      // ESPN refuses headless browsers (see the connector check above); the site falls back without it, so it's expected too.
+      const expected = (u) => /sleepercdn\.com\/|site\.api\.espn\.com\//.test(u);
+      page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|site\.api\.espn\.com/.test(m.text())) errors.push(m.text()); });
       page.on("pageerror", (e) => errors.push(e.message));
-      page.on("requestfailed", (r) => { if (!expected(r.url())) errors.push(`request failed: ${r.url()}`); });
+      // A request still in flight when the page closes is aborted, not failed.
+      page.on("requestfailed", (r) => { if (!expected(r.url()) && r.failure()?.errorText !== "net::ERR_ABORTED") errors.push(`request failed: ${r.url()} (${r.failure()?.errorText})`); });
       page.on("response", (r) => { if (r.status() >= 400 && !expected(r.url())) errors.push(`${r.status()} ${r.url()}`); });
       await page.goto(`${BASE}#${route}`);
       // Polling keeps the network busy, so wait for the loading states to clear instead of for silence.

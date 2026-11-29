@@ -22,7 +22,7 @@ export const stale = computed(() => lastOk.value !== null && now.value - lastOk.
 let inFlight = null;
 export function refresh() {
   inFlight ??= loadLeague(LEAGUE)
-    .then((d) => { league.value = d; lastOk.value = Date.now(); leagueError.value = null; })
+    .then((d) => { league.value = d; lastOk.value = Date.now(); leagueError.value = null; refreshLive(); })
     .catch((e) => { console.error(e); leagueError.value = e; })
     .finally(() => { inFlight = null; });
   return inFlight;
@@ -75,3 +75,66 @@ export function ensurePlayers(ids) {
     .catch((e) => console.error(e))
     .finally(() => { playersLoad = null; });
 }
+
+// Live game state and projections for the week on the board, refreshed with each poll (ESPN) or every 15 minutes
+// (projections). `liveWeek` is the week they belong to, so a stale result never shows on another week.
+import { espnGames, weekProjections, futureSchedule } from "./connectors.js";
+import { matchupForecast, seasonForecast, hindsight } from "../forecast.js";
+
+export const espn = signal(null);
+export const weekProj = signal(null);
+export const liveWeek = signal(null);
+export async function refreshLive() {
+  const d = league.value;
+  if (!d || !d.inProgress) return;
+  const [games, proj] = await Promise.all([espnGames(d.league.season, d.shown), weekProjections(d.league.season, d.shown, d.league.scoring_settings)]);
+  espn.value = games; weekProj.value = proj; liveWeek.value = d.shown;
+  // A starter the projections don't place on a team (ruled out, no row) would hide his game's chance; the player
+  // list knows his team, so load it for just those cases.
+  const unplaced = d.matchups.flat().flatMap((s) => s.starters.map((x) => x.id)).filter((id) => id && id !== "0" && !/^[A-Z]{2,3}$/.test(id) && !proj?.teams.has(id));
+  if (unplaced.length) ensurePlayers(unplaced);
+}
+
+/** Each game's live forecast for the current week (empty until ESPN or projections answer). */
+export const liveForecast = computed(() => {
+  const d = league.value;
+  if (!d || liveWeek.value !== d.shown || !d.inProgress) return null;
+  return matchupForecast(d.matchups, players.value, espn.value, weekProj.value?.points ?? null, weekProj.value?.teams ?? null);
+});
+
+// Power rankings and season odds: projections for every week left plus the remaining schedule, loaded once a
+// screen needs them and recomputed when the league or the live forecast changes.
+export const forecastInputs = signal(null);
+let inputsLoad = null;
+export function ensureForecast() {
+  const d = league.value;
+  if (!d || forecastInputs.value?.completed === d.completed || inputsLoad) return;
+  const start = d.league.settings.playoff_week_start;
+  const weeks = []; for (let w = d.completed + 1; w <= start + 2; w++) weeks.push(w);
+  inputsLoad = Promise.all([
+    Promise.all(weeks.map((w) => weekProjections(d.league.season, w, d.league.scoring_settings).then((p) => [w, p]))),
+    futureSchedule(LEAGUE, d.completed + 1, d.lastRegular),
+  ]).then(([proj, schedule]) => {
+    forecastInputs.value = { completed: d.completed, projByWeek: new Map(proj.filter(([, p]) => p).map(([w, p]) => [w, p.points])), schedule };
+  }).catch((e) => console.error(e)).finally(() => { inputsLoad = null; });
+  ensurePlayers(weekPlayerIds(d));
+  ensureHistory();
+}
+
+export const seasonOdds = computed(() => {
+  const d = league.value, inp = forecastInputs.value, P = players.value;
+  if (!d || !inp || !P || inp.completed !== d.completed) return null;
+  const live = liveForecast.value;
+  const liveFinals = live ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
+  try { return seasonForecast(d, history.value, P, inp.projByWeek, inp.schedule, { liveFinals: live?.every((m) => m.win) ? liveFinals : null }); }
+  catch (e) { console.error(e); return null; }
+});
+
+/** Every player on a roster now or in any finished week's lineup or bench: best lineups need all their positions. */
+const weekPlayerIds = (d) => [...new Set([...d.playerIds, ...Object.values(d.weeks).flat(2).flatMap((s) => [...s.starters, ...s.bench].map((x) => x.id))])].filter((id) => id && id !== "0");
+
+export const hindsightAll = computed(() => {
+  const d = league.value, P = players.value;
+  // Until every past player is known, best lineups would come out short, so nothing is shown.
+  return d && P && d.completed && weekPlayerIds(d).every((id) => id in P) ? hindsight(d, P) : null;
+});

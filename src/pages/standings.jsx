@@ -10,7 +10,7 @@ import { Avatar, Shield, TeamLink, Segments, rec, pct, fx } from "../ui/bits.jsx
 import { Loading, Failed, Module } from "../ui/states.jsx";
 import "./standings.css";
 
-export const TABS = [{ href: "/standings", label: "Standings" }, { href: "/draft", label: "Draft race" }];
+export const TABS = [{ href: "/standings", label: "Standings" }, { href: "/standings/odds", label: "Odds" }, { href: "/draft", label: "Draft" }];
 
 function useWide(query) {
   const [on, set] = useState(() => matchMedia(query).matches);

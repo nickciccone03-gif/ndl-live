@@ -2,7 +2,7 @@
 // possible lineup (ported solver) and the points it left on the bench.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { X, Share2 } from "lucide-preact";
-import { players, ensurePlayers, league } from "../store.js";
+import { players, ensurePlayers, league, liveForecast } from "../store.js";
 import { navigate, canGoBack } from "../hash.js";
 import { bestLineup } from "../../lib/ported/lineup.js";
 import { Avatar, TugBar, TeamLink, rec, fx } from "../ui/bits.jsx";
@@ -20,7 +20,16 @@ function Headshot({ id, p }) {
   return <img class="shot" src={src} alt="" width="32" height="32" loading="lazy" onError={() => setFailed(true)} />;
 }
 
-function Player({ x, right, hot }) {
+/** His game right now: the quarter and clock, kickoff, or Final, from ESPN via the live forecast. */
+function gameNote(f) {
+  if (!f) return null;
+  if (f.state === "playing") return f.game?.period > 4 ? "OT" : f.game?.period ? `Q${f.game.period} ${f.game.clock ?? ""}`.trim() : "Live";
+  if (f.state === "final") return "Final";
+  if (f.state === "scheduled" && f.game?.kickoff) return new Date(f.game.kickoff).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return null;
+}
+
+function Player({ x, right, hot, f }) {
   if (!x) return <td class={`pl${right ? " r" : ""}`} />;
   if (!x.id || x.id === "0") return <td class={`pl empty${right ? " r" : ""}`}>Empty</td>;
   const p = players.value?.[x.id];
@@ -30,9 +39,12 @@ function Player({ x, right, hot }) {
       <Headshot id={x.id} p={p} />
       <span class="pl-who">
         <span class="pl-name">{p ? shortName(p) : <span class="skeleton name-skel" />}</span>
-        <span class="pl-meta">{p ? [p.pos, p.team].filter(Boolean).join(" · ") : ""}{inj ? <b class="inj">{inj}</b> : null}</span>
+        <span class="pl-meta">{p ? [p.pos, p.team].filter(Boolean).join(" · ") : ""}{inj && f?.state !== "playing" && f?.state !== "final" ? <b class="inj">{inj}</b> : null}{gameNote(f) ? <b class={`gs ${f.state}`}>{gameNote(f)}</b> : null}</span>
       </span>
-      <span class="pl-pts board-num">{fx(x.points)}</span>
+      <span class="pl-pts-wrap">
+        <span class={`pl-pts board-num${f?.state === "scheduled" ? " yet" : ""}`}>{f?.state === "scheduled" ? "—" : fx(x.points)}</span>
+        {f && f.state !== "final" && f.projection != null ? <span class="pl-proj">{f.state === "playing" ? `pace ${fx(f.pace, 1)}` : `proj ${fx(f.projection, 1)}`}</span> : null}
+      </span>
     </div>
   </td>;
 }
@@ -40,14 +52,14 @@ function Player({ x, right, hot }) {
 // Fixed-layout tables take their widths from columns; the slot column stays narrow and the two players share the rest.
 const Cols = () => <colgroup><col /><col class="slot-col" /><col /></colgroup>;
 
-function Rows({ slots, left, right }) {
+function Rows({ slots, left, right, fa, fb }) {
   return slots.map((slot, i) => {
     const a = left[i], b = right[i];
     const pa = a?.points ?? 0, pb = b?.points ?? 0;
     return <tr key={i}>
-      <Player x={a} hot={pa > pb} />
+      <Player x={a} hot={pa > pb} f={a ? fa?.rows[a.id] : null} />
       <td class="slot">{slotLabel(slot)}</td>
-      <Player x={b} right hot={pb > pa} />
+      <Player x={b} right hot={pb > pa} f={b ? fb?.rows[b.id] : null} />
     </tr>;
   });
 }
@@ -81,6 +93,8 @@ export function MatchupSheet({ d, w, m, status }) {
   if (!g) return null;
 
   const [a, b] = g, lead = leaderOf(g), final = status === "final";
+  // The live forecast only exists for the week on the board, and only while it is being played.
+  const fc = !final && w === league.value?.shown ? liveForecast.value?.[m] ?? null : null;
   const best = final && players.value ? g.map((s) => bestLineup(s, d.slots, players.value)) : null;
   const shown = (s, i) => view === "best" && best ? best[i].lineup.map((x) => ({ id: x.id ?? "0", points: x.points ?? 0 })) : s.starters;
   const benchLen = Math.max(a.bench.length, b?.bench.length ?? 0);
@@ -92,6 +106,7 @@ export function MatchupSheet({ d, w, m, status }) {
     <span class="sc-pts board-num">{fx(view === "best" && best ? best[i].total : s.points)}</span>
     <span class="sc-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}</span>
     {best ? <span class="sc-left">{best[i].left > 0.005 ? `${fx(best[i].left)} left on the bench` : "Best lineup started"}</span> : null}
+    {fc ? <span class="sc-left">Projected {fx(fc.sides[i].projectedFinal, 1)}{fc.win ? ` · ${Math.round(fc.win[i] * 100)}% to win` : ""}</span> : null}
   </div>;
 
   return <dialog ref={ref} class="sheet" aria-labelledby="sheet-h"
@@ -114,7 +129,7 @@ export function MatchupSheet({ d, w, m, status }) {
           <button type="button" aria-pressed={view === "best"} onClick={() => setView("best")}>Best lineup</button>
         </div> : null}
         <table class="lineup"><caption class="sr-only">Starters, slot by slot</caption><Cols /><tbody>
-          <Rows slots={d.slots} left={shown(a, 0)} right={b ? shown(b, 1) : []} />
+          <Rows slots={d.slots} left={shown(a, 0)} right={b ? shown(b, 1) : []} fa={view === "played" ? fc?.sides[0] : null} fb={view === "played" ? fc?.sides[1] : null} />
         </tbody></table>
         {benchLen && view === "played" ? <>
           <div class="bench-h"><span class="board-num">{fx(sum(a.bench))}</span><span class="label">Bench</span><span class="board-num">{fx(sum(b?.bench ?? []))}</span></div>

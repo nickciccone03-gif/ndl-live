@@ -56,3 +56,9 @@ a.bug:hover { border-color: var(--line-2); background: var(--surface-2); }
 .ls-group.out { flex: 1; opacity: .55; }
 .ls-cut { align-self: stretch; width: 2px; background: var(--gold); margin: 0 var(--s-1); }
 .recap .rv, .rv-link { white-space: nowrap; }
+
+/* Win chance under the tug-of-war bar */
+.odds { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-2); margin-top: -2px; font: 700 13px/1 var(--f-board); letter-spacing: .04em; color: var(--ink-3); }
+.odds .hi { color: var(--gold-hi); }
+.odds-label { text-align: center; font-weight: 600; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.to-play { color: var(--ink-2); font-weight: 600; }

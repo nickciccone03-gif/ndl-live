@@ -90,3 +90,7 @@
 .more-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s-2); color: var(--gold); font: 700 14px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
 .more-link::after { content: " ›"; white-space: pre; }
 .yr-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.odds-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-3); padding: var(--s-2) var(--s-3); min-height: 52px; align-items: center;
+  border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface-1); color: var(--ink-2); font: var(--t-sub); }
+.odds-row:hover { border-color: var(--line-2); }
+.odds-row b { display: block; font-size: 18px; font-weight: 800; color: var(--gold-hi); }

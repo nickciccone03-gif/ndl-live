@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173",
-    "check": "node check.mjs && node scripts/check-history.mjs",
+    "check": "node check.mjs && node scripts/check-history.mjs && node scripts/check-forecast.mjs",
     "gate": "node scripts/gate.mjs",
     "pull:mfl": "node scripts/pull-mfl.mjs",
     "build:history": "node scripts/build-history.mjs",

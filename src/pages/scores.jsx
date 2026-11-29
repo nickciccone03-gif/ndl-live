@@ -2,7 +2,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronLeft, ChevronRight } from "lucide-preact";
-import { league, leagueError, ensureWeek, viewOf, refresh } from "../store.js";
+import { league, leagueError, ensureWeek, viewOf, refresh, liveForecast } from "../store.js";
 import { Avatar, TugBar, StatusTag, TeamLink, rec, fx } from "../ui/bits.jsx";
 import { Loading, Empty, Failed } from "../ui/states.jsx";
 import { MatchupSheet } from "./matchup.jsx";
@@ -30,21 +30,31 @@ function WeekBar({ w, current, status, last }) {
   </div>;
 }
 
-function Side({ s, lead, final, margin }) {
+function Side({ s, lead, final, margin, fc }) {
+  // Starters still in a game (live) and not yet kicked off (to play).
+  const left = fc ? [fc.counts.playing ? `${fc.counts.playing} live` : null, fc.counts.toPlay ? `${fc.counts.toPlay} to play` : null].filter(Boolean).join(" · ") : null;
   return <div class={`bug-side${lead ? " lead" : ""}`}>
     <Avatar team={s.team} size={32} />
-    <span class="bug-who"><span class="bug-name">{s.team.name}</span><span class="bug-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}</span></span>
+    <span class="bug-who"><span class="bug-name">{s.team.name}</span><span class="bug-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}{left ? <> · <b class="to-play">{left}</b></> : null}</span></span>
     <span class="bug-pts board-num">{fx(s.points)}{final && lead ? <span class="bug-result">W by {fx(margin)}</span> : null}</span>
   </div>;
 }
 
-export function Scorebug({ g, w, i, status }) {
+/** Each side's win chance from the ported win-probability model, under the tug-of-war bar. */
+function Odds({ win }) {
+  const pc = (p) => p >= 0.995 ? ">99%" : p <= 0.005 ? "<1%" : `${Math.round(p * 100)}%`;
+  return <div class="odds" aria-label={`Win chance ${pc(win[0])} to ${pc(win[1])}`}>
+    <span class={win[0] >= win[1] ? "hi" : ""}>{pc(win[0])}</span><span class="odds-label">win chance</span><span class={win[1] > win[0] ? "hi" : ""}>{pc(win[1])}</span>
+  </div>;
+}
+
+export function Scorebug({ g, w, i, status, fc }) {
   const [a, b] = g, lead = leaderOf(g), final = status === "final";
   const margin = b ? Math.abs(a.points - b.points) : 0;
   return <Link href={`/week/${w}/game/${i}`} class="bug pressable" aria-label={`${a.team.name} ${fx(a.points)}, ${b ? `${b.team.name} ${fx(b.points)}` : "no opponent"}. Open matchup`}>
-    <Side s={a} lead={lead === a} final={final} margin={margin} />
-    {b ? (final ? <div class="bug-rule" aria-hidden="true" /> : <TugBar a={a.points} b={b.points} />) : null}
-    {b ? <Side s={b} lead={lead === b} final={final} margin={margin} /> : <div class="bug-side solo"><span class="bug-sub">No opponent</span></div>}
+    <Side s={a} lead={lead === a} final={final} margin={margin} fc={fc?.sides[0]} />
+    {b ? (final ? <div class="bug-rule" aria-hidden="true" /> : <><TugBar a={a.points} b={b.points} />{fc?.win ? <Odds win={fc.win} /> : null}</>) : null}
+    {b ? <Side s={b} lead={lead === b} final={final} margin={margin} fc={fc?.sides[1]} /> : <div class="bug-side solo"><span class="bug-sub">No opponent</span></div>}
   </Link>;
 }
 
@@ -99,10 +109,11 @@ export function Scores({ params }) {
   if (!valid) return <><WeekBar w={live.shown} current={live.current} last={last} /><Empty title={`No games in week ${params?.w}.`}>Week {live.current} is the latest. <Link href="/">Go to this week</Link></Empty></>;
   if (!d) return <><WeekBar w={w} current={live.current} last={last} /><div class="bugs">{Array.from({ length: 6 }, (_, i) => <div key={i} class="bug skeleton-bug" />)}</div><span class="sr-only" role="status">Loading week {w}</span></>;
   const status = weekStatus(d);
+  const liveFc = w === live.shown ? liveForecast.value : null;
   return <>
     <WeekBar w={w} current={live.current} status={status} last={last} />
     {d.matchups.length
-      ? <div class="bugs">{d.matchups.map((g, i) => <Scorebug key={i} g={g} w={w} i={i} status={status} />)}</div>
+      ? <div class="bugs">{d.matchups.map((g, i) => <Scorebug key={i} g={g} w={w} i={i} status={status} fc={status === "live" || status === "soon" ? liveFc?.[i] : null} />)}</div>
       : <Empty title={`No games in week ${w}.`} />}
     {status === "final" && d.matchups.length ? <Recap d={d} w={w} /> : null}
     {w === live.shown ? <PlayoffLine d={live} /> : null}

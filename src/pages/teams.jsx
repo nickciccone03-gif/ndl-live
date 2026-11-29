@@ -3,7 +3,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronRight, ChevronLeft, Share2 } from "lucide-preact";
-import { league, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE } from "../store.js";
+import { league, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds } from "../store.js";
+import { pctLabel } from "./odds.jsx";
+import { clinchStatus } from "../../lib/ported/clinch.js";
 import { ranksBy, teamWeeks, teamSeasons, rivalsOf, teamRecords } from "../../derive.js";
 import { Avatar, Shield, Segments, rosterOf, FRANCHISES, rec, pct, fx } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
@@ -67,6 +69,16 @@ function ThisSeason({ d, team, fid }) {
       return <li key={w.week} class={`cell ${w.res}`}><Link href={`/week/${w.week}/game/${w.game}`} aria-label={`Week ${w.week}: ${w.res} ${fx(w.pts)} to ${fx(w.oppPts)} against ${w.opp?.name}`}>
         <span class="cw">{w.week}</span><span class="cr">{w.res}</span><span class="cs board-num">{fx(w.pts, 1)}</span><Avatar team={w.opp} size={20} /></Link></li>;
     })}</ol>
+    {(() => {
+      const o = seasonOdds.value?.teams.find((x) => x.id === team.id);
+      if (!o) return null;
+      // Same labels as the Odds table: 100% and Out only when the record has clinched or eliminated.
+      const c = clinchStatus(team, { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: d.league.settings.playoff_teams ?? 6 });
+      const out = c === "eliminated" ? false : null;
+      return <Link href="/standings/odds" class="odds-row pressable" aria-label="Season odds">
+        <span><b class="board-num">#{o.rank}</b> power</span><span><b class="board-num">{pctLabel(o.playoffs, c === "bye" || c === "playoffs" ? true : out)}</b> playoffs</span>
+        <span><b class="board-num">{pctLabel(o.bye, c === "bye" ? true : out)}</b> bye</span><span><b class="board-num">{out === false ? "Out" : pctLabel(o.title)}</b> title</span></Link>;
+    })()}
     {pick ? <p class="note">Picking {pick.finalist && !d.draft.decided ? "11th or 12th" : ordinal(pick.pick)} in {d.draft.season} as it stands{pick.holder.id !== team.id ? `. Held by ${pick.holder.name}` : ""}.</p> : null}
   </Module>;
 }
@@ -184,7 +196,7 @@ async function share(setNote) {
 }
 
 export function TeamPage({ params }) {
-  useEffect(() => { ensureHistory(); }, []);
+  useEffect(() => { ensureHistory(); ensureForecast(); }, [league.value?.completed]);
   const [note, setNote] = useState("");
   useEffect(() => { if (note) { const t = setTimeout(() => setNote(""), 1800); return () => clearTimeout(t); } }, [note]);
   const fid = params?.fid;

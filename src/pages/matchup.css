@@ -65,3 +65,12 @@
   .sheet-top { border-radius: var(--r-object) var(--r-object) 0 0; }
 }
 .sheet-top h2:focus { outline: none; }
+
+/* Game state and projections (live forecast) */
+.gs { margin-left: 6px; font: 700 11px/1 var(--f-board); letter-spacing: .04em; color: var(--ink-3); }
+.gs.playing { color: var(--live); }
+.gs.final { color: var(--ink-3); }
+.pl-pts-wrap { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.pl.r .pl-pts-wrap { align-items: flex-start; }
+.pl-pts.yet { color: var(--ink-3); }
+.pl-proj { font: 600 11px/1 var(--f-board); letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }

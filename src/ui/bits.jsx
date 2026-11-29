@@ -59,3 +59,4 @@ export function Segments({ items, label }) {
 export const rec = (w, l, t) => `${w}-${l}${t ? `-${t}` : ""}`;
 export const pct = (n) => n == null ? "—" : n.toFixed(3).replace(/^0/, "");
 export const fx = (n, d = 2) => n == null ? "—" : n.toFixed(d);
+export const ordinal = (n) => { const v = n % 100, s = ["th", "st", "nd", "rd"]; return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`; };

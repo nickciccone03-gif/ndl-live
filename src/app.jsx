@@ -10,6 +10,7 @@ import { RulesPage } from "./pages/rules.jsx";
 import { Scores } from "./pages/scores.jsx";
 import { StandingsPage } from "./pages/standings.jsx";
 import { DraftPage } from "./pages/draft.jsx";
+import { OddsPage } from "./pages/odds.jsx";
 
 export function App() {
   return <Router hook={useHashPath}>
@@ -19,6 +20,7 @@ export function App() {
         <Route path="/week/:w" component={Scores} />
         <Route path="/week/:w/game/:m" component={Scores} />
         <Route path="/standings" component={StandingsPage} />
+        <Route path="/standings/odds" component={OddsPage} />
         <Route path="/draft" component={DraftPage} />
         <Route path="/teams" component={TeamsIndex} />
         <Route path="/team/:fid" component={TeamPage} />
