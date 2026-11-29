@@ -13,3 +13,13 @@ console.log("Games", d.regularGames, "regular,", d.playoffGames, "playoff; trade
 // Every regular-season game is two sides, so league wins must equal league losses.
 const w = d.list.reduce((n, t) => n + t.w, 0), l = d.list.reduce((n, t) => n + t.l, 0);
 if (w !== l) { console.error("wins != losses", w, l); process.exitCode = 1; }
+// Roster scores must add up: each franchise-season's started points equal its regular-season points in the games,
+// and every season has bench rows (so "points while rostered" means the same thing in every year).
+const pf = {}, started = {}, bench = {};
+for (const g of d.games.regular) if (g.year <= Math.max(...h.rosterScores.map((r) => r[0]))) { pf[`${g.year}|${g.a}`] = (pf[`${g.year}|${g.a}`] ?? 0) + g.ap; pf[`${g.year}|${g.b}`] = (pf[`${g.year}|${g.b}`] ?? 0) + g.bp; }
+for (const r of d.rosterScores) { started[`${r.year}|${r.fid}`] = (started[`${r.year}|${r.fid}`] ?? 0) + r.startPts; bench[r.year] = (bench[r.year] ?? 0) + r.games - r.starts; }
+const off = Object.keys(pf).filter((k) => Math.abs((started[k] ?? 0) - pf[k]) > 0.6);
+console.log(`Roster scores: ${d.rosterScores.length} player seasons; ${Object.keys(pf).length - off.length} of ${Object.keys(pf).length} franchise-seasons match their PF`);
+if (off.length) { console.error("started points != PF:", off.slice(0, 10).join(", ")); process.exitCode = 1; }
+const noBench = Object.keys(pf).map((k) => Number(k.split("|")[0])).filter((y, i, a) => a.indexOf(y) === i && !bench[y]);
+if (noBench.length) { console.error("seasons without bench rows:", noBench.join(", ")); process.exitCode = 1; }

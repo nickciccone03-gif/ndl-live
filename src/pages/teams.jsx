@@ -338,7 +338,7 @@ const mflYears = (H) => { const y = [...new Set((H.rosterScores ?? []).map((r) =
 
 /** Franchise greats: the players who scored the most for this franchise, by points while rostered or points started. */
 function Greats({ H, fid }) {
-  const [by, setBy] = useState("pts");
+  const [by, setBy] = useState("startPts");
   const rows = franchiseLeaders(H, fid);
   if (!rows.length) return null;
   const top = [...rows].sort((a, b) => b[by] - a[by]).slice(0, 10);
@@ -349,12 +349,12 @@ function Greats({ H, fid }) {
   const who = (pid) => P[pid] ?? { name: pid, pos: "" };
   return <Module title="Franchise greats" meta={`MFL ${mflYears(H)}`} id="greats">
     <div class="chips inline" role="group" aria-label="Rank by">
-      <button type="button" class="chip pressable" aria-pressed={by === "pts"} onClick={() => setBy("pts")}>Points</button>
       <button type="button" class="chip pressable" aria-pressed={by === "startPts"} onClick={() => setBy("startPts")}>Started</button>
+      <button type="button" class="chip pressable" aria-pressed={by === "pts"} onClick={() => setBy("pts")}>All points</button>
     </div>
     <table class="htable greats-t"><caption class="sr-only">Top scorers for this franchise</caption>
       <colgroup><col style="width:32px" /><col /><col style="width:22%" /><col style="width:18%" /></colgroup>
-      <thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Player</th><th scope="col">{by === "pts" ? "Points" : "Started"}</th><th scope="col">GS</th></tr></thead>
+      <thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Player</th><th scope="col">{by === "pts" ? "All pts" : "Started"}</th><th scope="col">GS</th></tr></thead>
       <tbody>{top.map((x, i) => <tr key={x.pid}>
         <td class={`l board-num rk${i === 0 ? " gold" : ""}`}>{i + 1}</td>
         <td class="l">{two(who(x.pid).name, [who(x.pid).pos, span(x.years), `${x.years.length} season${x.years.length === 1 ? "" : "s"}`].filter(Boolean).join(" · "))}</td>
@@ -366,7 +366,7 @@ function Greats({ H, fid }) {
     <h3 class="label sub-h">Top scorer each season</h3>
     <table class="htable"><caption class="sr-only">Top scorer each season</caption><colgroup><col style="width:56px" /><col /><col style="width:22%" /></colgroup>
       <tbody>{seasons.map((r) => <tr key={r.year}><td class="l board-num yr">{r.year}</td><td class="l">{two(who(r.pid).name, who(r.pid).pos)}</td><td class="board-num">{fx(r.pts, 1)}</td></tr>)}</tbody></table>
-    <p class="note">MFL regular seasons. Points: scored while on this roster, bench included; Started: only in the lineup. GS: weeks started of weeks rostered. 2026 joins once Sleeper and MFL players are matched.</p>
+    <p class="note">MFL regular seasons. Started: points scored in this team's lineup; All points: everything he scored while on the roster, bench included. GS: weeks started of weeks rostered. 2026 joins once Sleeper and MFL players are matched.</p>
   </Module>;
 }
 
@@ -376,33 +376,34 @@ function DraftRecord({ H, fid }) {
   const [by, setBy] = useState("year");
   const rows = draftRecord(H, fid);
   const scored = rows.filter((d) => d.scored);
-  const sorted = by === "pts" ? [...rows].sort((a, b) => (b.scored ? b.pts : -1) - (a.scored ? a.pts : -1)) : rows;
+  const sorted = by === "pts" ? [...rows].sort((a, b) => (b.scored ? b.startPts : -1) - (a.scored ? a.startPts : -1)) : rows;
   const shown = all ? sorted : sorted.slice(0, 12);
-  const best = [...scored].sort((a, b) => b.pts - a.pts)[0];
-  const hits = scored.filter((d) => d.pts >= 100).length;
+  // Judged on points he scored in the lineup: a pick who sat on the bench didn't help.
+  const best = [...scored].sort((a, b) => b.startPts - a.startPts)[0];
+  const hits = scored.filter((d) => d.startPts >= 100).length;
   return <Module title="Draft record" meta={`${plural(rows.length, "pick")} since 2016`} id="picks">
     {!rows.length ? <Empty title="No picks recorded." /> : <>
       <dl class="facts four">
         <div><dt class="label">Picks</dt><dd class="board-num">{rows.length}</dd><dd class="rk">{rows.filter((d) => d.round === 1).length} in round 1</dd></div>
-        <div><dt class="label">100+ pts</dt><dd class="board-num">{hits}</dd><dd class="rk">of {scored.length} picks</dd></div>
+        <div><dt class="label">100+ started</dt><dd class="board-num">{hits}</dd><dd class="rk">of {scored.length} picks</dd></div>
         <div><dt class="label">3+ seasons</dt><dd class="board-num">{scored.filter((d) => d.seasons >= 3).length}</dd><dd class="rk">scoring here</dd></div>
-        <div><dt class="label">Best pick</dt><dd class="best">{best ? <>{best.player.name}<span class="rk">{best.year} {best.round}.{String(best.pick).padStart(2, "0")} · {fx(best.pts, 0)} pts</span></> : "—"}</dd></div>
+        <div><dt class="label">Best pick</dt><dd class="best">{best ? <>{best.player.name}<span class="rk">{best.year} {best.round}.{String(best.pick).padStart(2, "0")} · {fx(best.startPts, 0)} started</span></> : "—"}</dd></div>
       </dl>
       <div class="chips inline" role="group" aria-label="Order picks by">
         <button type="button" class="chip pressable" aria-pressed={by === "year"} onClick={() => setBy("year")}>Newest</button>
-        <button type="button" class="chip pressable" aria-pressed={by === "pts"} onClick={() => setBy("pts")}>Most points</button>
+        <button type="button" class="chip pressable" aria-pressed={by === "pts"} onClick={() => setBy("pts")}>Most started</button>
       </div>
       <table class="htable"><caption class="sr-only">Every pick this franchise made</caption><colgroup><col style="width:88px" /><col /><col style="width:22%" /><col style="width:16%" /></colgroup>
-        <thead><tr><th class="l" scope="col">Pick</th><th class="l" scope="col">Player</th><th scope="col">Pts here</th><th scope="col">Szns</th></tr></thead>
+        <thead><tr><th class="l" scope="col">Pick</th><th class="l" scope="col">Player</th><th scope="col">Started</th><th scope="col">Szns</th></tr></thead>
         <tbody>{shown.map((d) => <tr key={`${d.year}-${d.round}-${d.pick}`}>
           <td class={`l board-num pickno${d.round === 1 ? " gold" : ""}`}>{d.year} {d.round}.{String(d.pick).padStart(2, "0")}</td>
           <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}</td>
-          <td>{d.player.id === "0000" ? <span class="s">—</span> : d.scored ? two(<b class="board-num big">{fx(d.pts, 0)}</b>, `${fx(d.startPts, 0)} started`) : <span class="s">On Sleeper</span>}</td>
+          <td>{d.player.id === "0000" ? <span class="s">—</span> : d.scored ? two(<b class="board-num big">{fx(d.startPts, 0)}</b>, `${fx(d.pts, 0)} all`) : <span class="s">On Sleeper</span>}</td>
           <td class="board-num">{d.scored ? d.seasons : "—"}</td>
         </tr>)}</tbody></table>
       {rows.length > shown.length ? <button type="button" class="more pressable" onClick={() => setAll(true)}>Show all {rows.length}</button> : null}
     </>}
-    <p class="note">Pts here: what the player scored for this franchise in MFL regular seasons from his draft year on, bench included; 0 means he never scored for it. {rows.some((d) => !d.scored) ? "Picks from the 2026 draft play on Sleeper and are scored once players are matched." : ""}</p>
+    <p class="note">Started: what the player scored in this franchise's lineup in MFL regular seasons from his draft year on; all adds his bench points. 0 means he never scored for it. {rows.some((d) => !d.scored) ? "Picks from the 2026 draft play on Sleeper and are scored once players are matched." : ""}</p>
   </Module>;
 }
 
