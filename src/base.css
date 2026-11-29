@@ -29,7 +29,7 @@ button { font: inherit; color: inherit; }
 
 /* A module is a heading, a yard-line rule, then content on the page background. */
 .module { margin-top: var(--s-6); }
-.module:first-of-type { margin-top: 0; }
+.title + .module { margin-top: 0; }
 @media (min-width: 900px) { .module { margin-top: var(--s-7); } }
 .module-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
 .module-head h2 { margin: 0; font: var(--t-h2); }

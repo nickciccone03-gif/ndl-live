@@ -78,7 +78,9 @@ export async function loadLeague(leagueId, week) {
 
   return { league, state, teams, byId, completed, playerIds: rosters.flatMap((r) => [...(r.players ?? []), ...(r.reserve ?? []), ...(r.taxi ?? [])]),
     slots: (league.roster_positions ?? []).filter((p) => p !== "BN" && p !== "IR" && p !== "TAXI"), lastRegular, current, shown, inProgress: shown > scored,
-    matchups: pairs(matchups[shown], byId), draft: await draftRace(teams, byId, picks, league, leagueId), mismatched, tiebreaks };
+    matchups: pairs(matchups[shown], byId),
+    // Every finished week, paired like the shown week (for best lineups, recaps and team weeks).
+    weeks: Object.fromEntries(weeks.map((w) => [w, pairs(matchups[w], byId)])), draft: await draftRace(teams, byId, picks, league, leagueId), mismatched, tiebreaks };
 }
 
 /** The first rule in the league order that separates two teams tied on win %, and both sides of it. */
@@ -106,7 +108,7 @@ function pairs(entries, byId) {
  * Names for player ids. Sleeper's player list is ~2.6 MB, so it's fetched at most once a day per browser and only
  * the ids asked for are kept; an id missing from the kept set fetches it again.
  */
-const PLAYERS_KEY = "ndl-players-v2";
+const PLAYERS_KEY = "ndl-players-v3";
 export async function loadPlayers(ids) {
   let cache = null;
   try { cache = JSON.parse(localStorage.getItem(PLAYERS_KEY)); } catch { /* no storage */ }
@@ -118,7 +120,8 @@ export async function loadPlayers(ids) {
   for (const id of wanted) {
     const p = all[id];
     map[id] = p ? { name: p.position === "DEF" ? p.last_name : p.full_name || `${p.first_name} ${p.last_name}`,
-      pos: p.position ?? "", team: p.team ?? "", status: p.injury_status ?? "" } : { name: id, pos: "", team: "", status: "" };
+      pos: p.position ?? "", team: p.team ?? "", status: p.injury_status ?? "", fantasy_positions: p.fantasy_positions ?? [] }
+      : { name: id, pos: "", team: "", status: "", fantasy_positions: [] };
   }
   try { localStorage.setItem(PLAYERS_KEY, JSON.stringify({ at: fresh ? cache.at : Date.now(), map })); } catch { /* full or blocked */ }
   return map;

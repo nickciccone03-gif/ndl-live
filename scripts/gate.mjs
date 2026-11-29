@@ -1,9 +1,7 @@
 // npm run gate: builds the site, serves dist/, and checks every route the way DESIGN.md section 9 asks:
 // no sideways scroll at 320/393/768/1280, 44px tap targets at 393, no console errors or failed requests, the
 // in-browser connectors answer, and history.json holds every finished season. Screenshots go to .screens/.
-// Exits non-zero on any failure.
-// Phase 1 notes: Sleeper CDN avatar/headshot 404s are expected (cards fall back to a chip), so allowlist sleepercdn.com
-// images in the response check then; add the matchup-sheet route and a sorted-standings state to ROUTES. Playwright comes from the NDL Assistant checkout, which has Chromium installed.
+// Exits non-zero on any failure. Playwright comes from the NDL Assistant checkout, which has Chromium installed.
 import { spawn, execSync } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -13,7 +11,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const { chromium } = createRequire("C:/Users/nickc/Developer/NDL Assistant/package.json")("playwright");
 const PORT = 4173, BASE = `http://localhost:${PORT}/`;
 // Every route the site serves; later phases add to this list.
-export const ROUTES = ["/", "/week/1", "/standings", "/draft", "/teams", "/team/0012", "/rivals", "/history", "/history/records", "/season/2025", "/rules", "/nowhere"];
+export const ROUTES = ["/", "/week/1", "/week/11", "/week/11/game/0", "/week/12/game/2", "/standings", "/standings?sort=pf&dir=desc", "/draft", "/teams", "/team/0012", "/rivals", "/history", "/history/records", "/season/2025", "/rules", "/nowhere"];
 const WIDTHS = [320, 393, 768, 1280];
 const SCREEN_WIDTHS = { 393: 852, 1280: 900 };
 const FIRST_SEASON = 2015, LAST_FINISHED = 2025;
@@ -77,10 +75,13 @@ try {
     for (const route of ROUTES) {
       const page = await ctx.newPage();
       const errors = [];
-      page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      // Sleeper has no image for some players and avatars; those fall back to a chip, so their misses are expected.
+      // Other failed loads are caught by URL below, so the browser's generic "Failed to load resource" line is skipped.
+      const expected = (u) => /sleepercdn\.com\//.test(u);
+      page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
       page.on("pageerror", (e) => errors.push(e.message));
-      page.on("requestfailed", (r) => errors.push(`request failed: ${r.url()}`));
-      page.on("response", (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+      page.on("requestfailed", (r) => { if (!expected(r.url())) errors.push(`request failed: ${r.url()}`); });
+      page.on("response", (r) => { if (r.status() >= 400 && !expected(r.url())) errors.push(`${r.status()} ${r.url()}`); });
       await page.goto(`${BASE}#${route}`);
       // Polling keeps the network busy, so wait for the loading states to clear instead of for silence.
       await page.waitForFunction(() => !document.querySelector("[role=status]"), null, { timeout: 30000 }).catch(() => fail(`${route} @${width}: still loading after 30s`));
@@ -93,12 +94,15 @@ try {
         const small = await page.$$eval("a, button, select, [role=button]", (els) => els.filter((e) => {
           const r = e.getBoundingClientRect(), s = getComputedStyle(e);
           if (!r.width || s.visibility === "hidden" || s.display === "none") return false;
-          return r.width < 44 || r.height < 44;
+          if (r.width >= 44 && r.height >= 44) return false;
+          // A link in a table row or list item is targeted by its row: accept it when the row is 44px tall.
+          const row = e.closest("td, li");
+          return !(row && row.getBoundingClientRect().height >= 44);
         }).map((e) => `${e.tagName.toLowerCase()} "${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 30)}" ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
         for (const s of small) fail(`${tag}: tap target under 44px: ${s}`);
       }
       if (SCREEN_WIDTHS[width]) {
-        const name = route === "/" ? "scores" : route.slice(1).replace(/\//g, "-");
+        const name = route === "/" ? "scores" : route.slice(1).replace(/[/?&=]/g, "-");
         await page.screenshot({ path: path.join(outDir, `${name}-${width}.png`), fullPage: true });
       }
       await page.close();

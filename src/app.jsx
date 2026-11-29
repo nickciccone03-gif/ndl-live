@@ -1,17 +1,20 @@
 import { Router, Switch, Route } from "wouter-preact";
-import { useHashLocation } from "wouter-preact/use-hash-location";
+import { useHashPath } from "./hash.js";
 import { Shell } from "./ui/shell.jsx";
-import { Scores, Standings, Draft, Teams, History, Rules, NotFound } from "./pages/placeholders.jsx";
+import { Teams, History, Rules, NotFound } from "./pages/placeholders.jsx";
+import { Scores } from "./pages/scores.jsx";
+import { StandingsPage } from "./pages/standings.jsx";
+import { DraftPage } from "./pages/draft.jsx";
 
 export function App() {
-  return <Router hook={useHashLocation}>
+  return <Router hook={useHashPath}>
     <Shell>
       <Switch>
         <Route path="/" component={Scores} />
         <Route path="/week/:w" component={Scores} />
         <Route path="/week/:w/game/:m" component={Scores} />
-        <Route path="/standings" component={Standings} />
-        <Route path="/draft" component={Draft} />
+        <Route path="/standings" component={StandingsPage} />
+        <Route path="/draft" component={DraftPage} />
         <Route path="/teams" component={Teams} />
         <Route path="/team/:fid" component={Teams} />
         <Route path="/rivals" component={Teams} />

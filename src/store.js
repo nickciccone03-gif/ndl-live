@@ -1,7 +1,7 @@
 // One store for the app: the live league (polled), league history (loaded once per session) and the update stamp.
 // Components read the signals; a poll replaces `league` only, so sort, scroll and open sheets keep their state.
 import { signal, computed } from "@preact/signals";
-import { loadLeague } from "../standings.js";
+import { loadLeague, loadPlayers } from "../standings.js";
 import { loadHistory } from "../history.js";
 
 export const NDL_LEAGUE = "1359577686959222784";
@@ -48,4 +48,30 @@ export function startPolling() {
   setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
   setInterval(() => { now.value = Date.now(); }, 15_000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+}
+
+// Past weeks are final, so each loads once per session; the current week is `league`, kept fresh by the poll.
+export const weekViews = signal({});
+const weekLoads = {};
+export function ensureWeek(w) {
+  const d = league.value;
+  if (!d || w === d.shown || weekViews.value[w] || weekLoads[w]) return;
+  weekLoads[w] = loadLeague(LEAGUE, w)
+    .then((v) => { weekViews.value = { ...weekViews.value, [w]: v }; })
+    .catch((e) => console.error(e))
+    .finally(() => { delete weekLoads[w]; });
+}
+/** The league as seen from week `w`: the live data for the current week, else that week's load (or null while it loads). */
+export const viewOf = (w) => (!league.value || w == null || w === league.value.shown ? league.value : weekViews.value[w] ?? null);
+
+// Player names, positions and injuries (Sleeper's list, cached a day by loadPlayers).
+export const players = signal(null);
+let playersLoad = null;
+export function ensurePlayers(ids) {
+  const have = players.value;
+  if (have && ids.every((id) => !id || id === "0" || id in have)) return;
+  playersLoad ??= loadPlayers(ids)
+    .then((map) => { players.value = { ...(players.value ?? {}), ...map }; })
+    .catch((e) => console.error(e))
+    .finally(() => { playersLoad = null; });
 }
