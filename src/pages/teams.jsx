@@ -204,7 +204,7 @@ function Roster({ d, team }) {
       {r.taxi.length ? <section><h3 class="rg-h"><span class="label">Taxi</span></h3><ul>{r.taxi.map(row)}</ul></section> : null}
       {r.reserve.length ? <section><h3 class="rg-h"><span class="label">IR</span></h3><ul>{r.reserve.map(row)}</ul></section> : null}
     </div>}
-    <p class="note">Pts and PPG: points while on this roster this season, bench included; GS: games started. Group lines: points this team started at the position, and its rank of 12. Dots: starting this week.</p>
+    <p class="note">Pts: points while on this roster this season, bench included; PPG: per game he scored in (byes and injured weeks left out); GS: games started. Group lines: points this team started at the position, and its rank of 12. Dots: starting this week.</p>
   </Module>;
 }
 
@@ -258,7 +258,7 @@ function Moves({ d, team, H }) {
           <td class="l board-num">{x.week ?? "—"}</td>
           <td class="l">{x.adds.length ? two(x.adds.map(name).join(", "), played ? `${fx(pts, 1)} pts since` : x.type === "commissioner" ? "Commissioner" : null) : <span class="s">—</span>}</td>
           <td class="l"><span class="v dim">{x.drops.length ? x.drops.map(name).join(", ") : "—"}</span></td>
-          <td class="board-num">{x.bid != null ? `$${x.bid}` : <span class="s">FA</span>}</td>
+          <td class="board-num">{x.bid != null ? `$${x.bid}` : <span class="s">{x.type === "free_agent" ? "FA" : "—"}</span>}</td>
         </tr>;
       })}</tbody></table>}
     {m.rows.length > shown.length ? <button type="button" class="more pressable" onClick={() => setAll(true)}>Show all {m.rows.length}</button> : null}

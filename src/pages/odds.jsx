@@ -33,7 +33,7 @@ function Power({ d, f }) {
   const sure = (team) => { const c = clinchStatus(team, ctx); return { playoffs: c === "bye" || c === "playoffs" ? true : c === "eliminated" ? false : null, bye: c === "bye" ? true : c === "eliminated" ? false : null, out: c === "eliminated" }; };
   return <Module title="Power and odds" meta={`${f.runs.toLocaleString()} simulated seasons`} id="power">
     <div class="table-wrap"><table class="htable odds-t"><caption class="sr-only">Power rankings and season odds</caption>
-      <colgroup><col style="width:48px" /><col /><col style="width:15%" /><col style="width:14%" /><col style="width:12%" /><col style="width:13%" /></colgroup>
+      <colgroup><col style="width:40px" /><col /><col style="width:14%" /><col style="width:14%" /><col style="width:11%" /><col style="width:12%" /></colgroup>
       <thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Team</th><th scope="col">Power</th><th scope="col">Playoffs</th><th scope="col">Bye</th><th scope="col">Title</th></tr></thead>
       <tbody>{rows.map((t) => { const team = byId[t.id], s = sure(team); return <tr key={t.id}>
         <td class="l"><span class="prk board-num">{t.rank}</span><Move now={t.rank} before={t.lastRank} /></td>

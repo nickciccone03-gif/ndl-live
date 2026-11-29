@@ -50,6 +50,9 @@ for (const [year] of SEASONS) {
       if (m) return { pick: { year: Number(m[2]), round: Number(m[3]), from: m[1] } };
       m = /^DP_(\d+)_(\d+)$/.exec(a);
       if (m) return { pick: { year, round: Number(m[1]) + 1, slot: Number(m[2]) + 1 } };
+      // Blind-bid dollars (BB_6.00) are FAAB, not a player.
+      m = /^BB_(\d+(?:\.\d+)?)$/.exec(a);
+      if (m) return { faab: Number(m[1]) };
       return { player: player(year, a, pool) };
     });
     trades.push({ year, ts, teams: [t.franchise, t.franchise2], gave: [assets(t.franchise1_gave_up), assets(t.franchise2_gave_up)] });

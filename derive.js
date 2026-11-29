@@ -170,7 +170,10 @@ const GROUP_KEYS = ["QB", "RB", "WR", "TE", "K", "DEF"];
 /** The fantasy group a player counts in: his position, else his first listed fantasy position that is a group (Travis Hunter is a CB who plays WR). */
 export const groupOf = (p) => (GROUP_KEYS.includes(p?.pos) ? p.pos : p?.fantasy_positions?.find((x) => GROUP_KEYS.includes(x)) ?? null);
 
-/** Each player's season on one roster: points scored while on it (bench or start), weeks on it, starts and points a week. */
+/**
+ * Each player's season on one roster: points scored while on it (bench or start), weeks on it, starts, and points per
+ * game played. A week he scored nothing (a bye, out injured) isn't a game, so it doesn't drag his average down.
+ */
 export function playerSeason(weeks, rosterId) {
   const out = {};
   for (const pairs of Object.values(weeks)) {
@@ -178,12 +181,12 @@ export function playerSeason(weeks, rosterId) {
     if (!me) continue;
     for (const [list, started] of [[me.starters, true], [me.bench, false]]) for (const x of list) {
       if (!x.id || x.id === "0") continue;
-      const r = (out[x.id] ??= { points: 0, games: 0, starts: 0, startPts: 0 });
-      r.points += x.points; r.games++;
+      const r = (out[x.id] ??= { points: 0, games: 0, played: 0, starts: 0, startPts: 0 });
+      r.points += x.points; r.games++; if (x.points !== 0) r.played++;
       if (started) { r.starts++; r.startPts += x.points; }
     }
   }
-  for (const r of Object.values(out)) r.ppg = r.games ? r.points / r.games : null;
+  for (const r of Object.values(out)) r.ppg = r.played ? r.points / r.played : null;
   return out;
 }
 

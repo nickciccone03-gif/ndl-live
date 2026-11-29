@@ -30,7 +30,7 @@
 
 /* Compact (phones and tablets): six fixed columns, two lines each. */
 .stand.compact { table-layout: fixed; font-size: 13px; }
-.stand.compact th:nth-child(1) { width: 35%; }
+.stand.compact th:nth-child(1) { width: 38%; }
 .stand.compact th:nth-child(2) { width: 12%; }
 .stand.compact th:nth-child(6) { width: 15%; }
 .stand.compact td { padding: 0 3px; }
@@ -72,5 +72,8 @@
 .pp-name .team-link { display: block; line-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Team names wrap to a second line rather than cutting off: on a phone "Philadelphia Pissflappers" is two lines, not "Philadelph…". */
-.stand .tname .v { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
+.stand .tname .v { white-space: normal; overflow-wrap: break-word; text-overflow: clip; line-height: 1.2; }
 .stand.compact td { padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 419px) { .stand.compact .tname .v { font-size: 12px; letter-spacing: -.01em; } }
+/* The narrowest phones (320): the numbers need the room back. */
+@media (max-width: 359px) { .stand.compact th:nth-child(1) { width: 36%; } .stand.compact { font-size: 12px; } .stand.compact td { padding-left: 2px; padding-right: 2px; } }

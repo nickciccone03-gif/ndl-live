@@ -17,6 +17,10 @@ describe("playerSeason", () => {
     expect(s.q1).toMatchObject({ points: 45, starts: 2 });
     expect(s.q2).toBeUndefined();
   });
+  it("averages over games he scored in, not weeks rostered", () => {
+    const w = { 1: [[side(A, [{ id: "z", points: 0 }])]], 2: [[side(A, [{ id: "z", points: 12 }])]] };
+    expect(playerSeason(w, 1).z).toMatchObject({ games: 2, played: 1, ppg: 12 });
+  });
 });
 
 describe("groupRanks", () => {

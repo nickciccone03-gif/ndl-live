@@ -10,4 +10,5 @@
 .op.title { color: var(--gold-hi); }
 .op.title.gone { color: var(--ink-3); }
 .odds-t td { padding-top: 6px; padding-bottom: 6px; }
-.odds-t .otn .v { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
+.odds-t .otn .v { white-space: normal; overflow-wrap: break-word; text-overflow: clip; line-height: 1.2; }
+@media (max-width: 419px) { .odds-t .otn .v { font-size: 12px; letter-spacing: -.01em; } }

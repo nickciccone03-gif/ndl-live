@@ -116,7 +116,8 @@
 .jump { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 10; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
   margin: 0 calc(-1 * var(--gutter)) var(--s-2); padding: var(--s-2) var(--gutter); background: rgba(7, 6, 5, .94); border-bottom: 1px solid var(--line); }
 .jump::-webkit-scrollbar { display: none; }
-.team-col .module, .team-grid .module { scroll-margin-top: calc(56px + 64px + env(safe-area-inset-top)); }
+/* html scroll-padding (base.css) clears the top bar; the section bar needs a little more on desktop, where that padding is smaller. */
+.team-grid .module { scroll-margin-top: 40px; }
 .team-col > .module:first-child { margin-top: var(--s-4); }
 
 .this-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lab win" "opp score"; gap: 6px var(--s-3); align-items: center;

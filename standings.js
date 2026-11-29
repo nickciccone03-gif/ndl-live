@@ -120,6 +120,7 @@ function pairs(entries, byId) {
  */
 const PLAYERS_KEY = "ndl-players-v4";
 export async function loadPlayers(ids) {
+  try { localStorage.removeItem("ndl-players-v3"); } catch { /* no storage */ }
   let cache = null;
   try { cache = JSON.parse(localStorage.getItem(PLAYERS_KEY)); } catch { /* no storage */ }
   const fresh = cache && Date.now() - cache.at < 864e5;

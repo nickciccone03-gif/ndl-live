@@ -67,15 +67,21 @@ export const viewOf = (w) => (!league.value || w == null || w === league.value.s
 // Player names, positions and injuries (Sleeper's list, cached a day by loadPlayers).
 export const players = signal(null);
 let playersLoad = null;
-export function ensurePlayers(ids, queued = false) {
+const pendingPlayers = new Set();
+export function ensurePlayers(ids) {
   const have = players.value;
-  if (have && ids.every((id) => !id || id === "0" || id in have)) return;
-  // A load already running may not cover these ids: ask again once it finishes, rather than dropping the request.
-  if (playersLoad) { if (!queued) playersLoad.then(() => ensurePlayers(ids, true)); return; }
-  playersLoad = loadPlayers(ids)
+  const missing = ids.filter((id) => id && id !== "0" && !(have && id in have));
+  if (!missing.length) return;
+  // Ids asked for while a load runs wait for it, then go out together in one follow-up load.
+  if (playersLoad) { for (const id of missing) pendingPlayers.add(id); return; }
+  playersLoad = loadPlayers(missing)
     .then((map) => { players.value = { ...(players.value ?? {}), ...map }; })
     .catch((e) => console.error(e))
-    .finally(() => { playersLoad = null; });
+    .finally(() => {
+      playersLoad = null;
+      const next = [...pendingPlayers]; pendingPlayers.clear();
+      if (next.length) ensurePlayers(next);
+    });
 }
 
 // Live game state and projections for the week on the board, refreshed with each poll (ESPN) or every 15 minutes
