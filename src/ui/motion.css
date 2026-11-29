@@ -1,0 +1,20 @@
+/* Score roll: changed digits slide up into place; the score gets a gold underline that fades. */
+.roll { position: relative; display: inline-flex; overflow: hidden; vertical-align: bottom; }
+.rd { display: inline-block; }
+.rd.in { animation: digit-in 600ms cubic-bezier(.16, 1, .3, 1); }
+@keyframes digit-in { from { transform: translateY(60%); opacity: 0; } }
+.roll-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--gold); animation: line-fade 2s ease-out forwards; }
+@keyframes line-fade { from { opacity: 1; } to { opacity: 0; } }
+
+/* Bars grow from zero the first time they draw. */
+.grow { transform-origin: left center; animation: bar-grow 500ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+
+/* Route changes cross-fade where the browser has view transitions. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; animation-timing-function: ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* The underline stays: it's opacity only, and it's how a reader sees which score moved. */
+  .roll-line { animation: line-fade 2s ease-out forwards !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

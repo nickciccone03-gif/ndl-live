@@ -77,3 +77,7 @@ button { font: inherit; color: inherit; }
 /* Shared by every page. */
 .note { margin: var(--s-3) 0 0; font: var(--t-sub); color: var(--ink-2); max-width: 80ch; }
 .link-button { all: unset; cursor: pointer; color: var(--gold); text-decoration: underline; }
+
+/* Anchored sections (rules, team pages) land below the sticky bars. */
+html { scroll-padding-top: 128px; }
+@media (min-width: 900px) { html { scroll-padding-top: 88px; } }

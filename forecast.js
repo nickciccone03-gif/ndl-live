@@ -32,7 +32,9 @@ export function matchupForecast(matchups, players, games, proj, teams = null) {
       const rows = s.starters.filter((x) => x.id && x.id !== "0").map((x) => {
         const team = players?.[x.id]?.team || teams?.get(x.id) || (/^[A-Z]{2,3}$/.test(x.id) ? x.id : null);
         const game = games && team ? games.get(team) ?? null : null;
-        const state = games ? playerState(game, false) : "unknown";
+        // One feed can't prove a bye, but a full scoreboard (13+ games) without his team is one.
+        const bye = !!games && !!team && !game && games.size >= 26;
+        const state = games ? playerState(game, bye) : "unknown";
         const projection = proj ? proj.get(x.id) ?? null : null;
         const pc = pace(state, x.points, projection, game?.secondsRemaining ?? null, state === "scheduled" && proj && projection === null);
         return { id: x.id, state, game, projection, pace: pc, remaining: remainingExpected({ state, projection, pace: pc, game }) };

@@ -7,6 +7,7 @@ import { navigate, canGoBack } from "../hash.js";
 import { bestLineup } from "../../lib/ported/lineup.js";
 import { Avatar, TugBar, TeamLink, rec, fx } from "../ui/bits.jsx";
 import { leaderOf } from "../live.js";
+import { Roll } from "../ui/motion.jsx";
 import "./matchup.css";
 
 const INJURY = { Questionable: "Q", Doubtful: "D", Out: "O", "Injured Reserve": "IR", IR: "IR", Suspended: "SUS", PUP: "PUP" };
@@ -42,7 +43,7 @@ function Player({ x, right, hot, f }) {
         <span class="pl-meta">{p ? [p.pos, p.team].filter(Boolean).join(" · ") : ""}{inj && f?.state !== "playing" && f?.state !== "final" ? <b class="inj">{inj}</b> : null}{gameNote(f) ? <b class={`gs ${f.state}`}>{gameNote(f)}</b> : null}</span>
       </span>
       <span class="pl-pts-wrap">
-        <span class={`pl-pts board-num${f?.state === "scheduled" ? " yet" : ""}`}>{f?.state === "scheduled" ? "—" : fx(x.points)}</span>
+        <span class={`pl-pts board-num${f?.state === "scheduled" ? " yet" : ""}`}>{f?.state === "scheduled" ? "—" : <Roll value={x.points} />}</span>
         {f && f.state !== "final" && f.projection != null ? <span class="pl-proj">{f.state === "playing" ? `pace ${fx(f.pace, 1)}` : `proj ${fx(f.projection, 1)}`}</span> : null}
       </span>
     </div>
@@ -103,7 +104,7 @@ export function MatchupSheet({ d, w, m, status }) {
   const team = (s, i) => <div class={`sc-team${s === lead ? " lead" : ""}`}>
     <Avatar team={s.team} size={44} />
     <TeamLink team={s.team} class="sc-name" />
-    <span class="sc-pts board-num">{fx(view === "best" && best ? best[i].total : s.points)}</span>
+    <span class="sc-pts board-num"><Roll value={view === "best" && best ? best[i].total : s.points} /></span>
     <span class="sc-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}</span>
     {best ? <span class="sc-left">{best[i].left > 0.005 ? `${fx(best[i].left)} left on the bench` : "Best lineup started"}</span> : null}
     {fc ? <span class="sc-left">Projected {fx(fc.sides[i].projectedFinal, 1)}{fc.win ? ` · ${Math.round(fc.win[i] * 100)}% to win` : ""}</span> : null}

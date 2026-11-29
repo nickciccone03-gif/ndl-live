@@ -1,7 +1,7 @@
 // Rivals (DESIGN.md 5.7–5.8): the 12×12 all-time grid, one team's opponents as a list, and a page per pairing.
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
-import { ChevronLeft } from "lucide-preact";
+import { ChevronLeft, Share2 } from "lucide-preact";
 import { league, history, historyError, ensureHistory, LEAGUE, NDL_LEAGUE } from "../store.js";
 import { navigate, useHashParams } from "../hash.js";
 import { rivalry } from "../../derive.js";
@@ -16,6 +16,15 @@ const two = (v, s) => <><span class="v">{v}</span>{s != null ? <span class="s">{
 const short = (name = "") => name.length > 12 ? `${name.split(/\s+/)[0].slice(0, 11)}…` : name;
 /** Today's Sleeper team for a franchise, falling back to the name history keeps. */
 const face = (H, fid) => league.value?.teams.find((t) => t.id === rosterOf(fid)) ?? H.managers[fid];
+
+function ShareButton({ label }) {
+  const [note, setNote] = useState("");
+  useEffect(() => { if (note) { const t = setTimeout(() => setNote(""), 1800); return () => clearTimeout(t); } }, [note]);
+  const go = async () => {
+    try { if (navigator.share) await navigator.share({ url: location.href, title: "NDL Central" }); else { await navigator.clipboard.writeText(location.href); setNote("Link copied"); } } catch { /* dismissed */ }
+  };
+  return <button type="button" class="icon-btn pressable" onClick={go} aria-label={label}>{note ? <span class="copied">{note}</span> : <Share2 size={20} strokeWidth={1.75} />}</button>;
+}
 
 function Gate({ children }) {
   useEffect(() => { ensureHistory(); }, []);
@@ -115,7 +124,7 @@ export function RivalryPage({ params }) {
     const big = (g, who) => g ? `${fx(g.margin)} · ${g.year} ${kind(g)}` : "—";
     const years = [...new Set(r.log.map((g) => g.year))];
     return <>
-      <div class="team-top"><Link href="/rivals" class="back pressable"><ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />Rivals</Link></div>
+      <div class="team-top"><Link href="/rivals" class="back pressable"><ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />Rivals</Link><ShareButton label="Share this rivalry" /></div>
       <header class="rv-hero">
         <Link href={`/team/${a}`} class="rv-side"><Avatar team={A} size={56} /><span class="rv-n">{H.managers[a].name}</span></Link>
         <div class="rv-score"><span class="board-num">{r.all.w}</span><span class="dash">–</span><span class="board-num">{r.all.l}</span>{r.all.t ? <span class="rv-t">{r.all.t} tied</span> : null}</div>

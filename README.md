@@ -16,6 +16,7 @@ npm run check          # live standings, history and forecast numbers, with thei
 npm run gate           # builds, then checks every route at 320/393/768/1280: no sideways scroll, 44px taps, no errors; screenshots to .screens/
 npm run pull:mfl       # saves MFL exports to .cache/mfl (slow: MFL rate-limits)
 npm run build:history  # rebuilds data/history.json from .cache/mfl
+node scripts/make-og.mjs  # redraws the link-preview card and home-screen icon from the logo
 ```
 
 **Publishing:** the site is `dist/` after `npm run build`. It uses relative paths and hash routes (`#/standings`), so it works at a domain root or under a subpath with no rewrite rules. Nothing is deployed until the owner says so; the `main` branch is what GitHub Pages serves today.

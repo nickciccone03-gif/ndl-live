@@ -1,4 +1,3 @@
-html { scroll-padding-top: 128px; }
 
 .rules-toc { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
   margin: 0 calc(-1 * var(--gutter)) var(--s-4); padding: var(--s-2) var(--gutter); background: rgba(7, 6, 5, .94); border-bottom: 1px solid var(--line);
@@ -41,7 +40,6 @@ html { scroll-padding-top: 128px; }
 .bylaws .signoff { margin: var(--s-2) 0 0; text-align: center; font: 700 30px/1.1 var(--f-plate); color: var(--gold-hi); }
 
 @media (min-width: 900px) {
-  html { scroll-padding-top: 88px; }
   .rules { display: grid; grid-template-columns: 3fr 7fr; gap: var(--s-7); align-items: start; }
   .rules-toc { top: 88px; flex-direction: column; overflow: visible; margin: 0; padding: 0; background: none; border: 0; backdrop-filter: none; }
   .rules-toc a { place-items: center start; border-color: transparent; }

@@ -9,6 +9,7 @@ import { MatchupSheet } from "./matchup.jsx";
 import { weekStatus, leaderOf } from "../live.js";
 import { weekRecap } from "../../derive.js";
 import { Module } from "../ui/states.jsx";
+import { Roll } from "../ui/motion.jsx";
 import "./scores.css";
 
 function WeekBar({ w, current, status, last }) {
@@ -36,7 +37,7 @@ function Side({ s, lead, final, margin, fc }) {
   return <div class={`bug-side${lead ? " lead" : ""}`}>
     <Avatar team={s.team} size={32} />
     <span class="bug-who"><span class="bug-name">{s.team.name}</span><span class="bug-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}{left ? <> · <b class="to-play">{left}</b></> : null}</span></span>
-    <span class="bug-pts board-num">{fx(s.points)}{final && lead ? <span class="bug-result">W by {fx(margin)}</span> : null}</span>
+    <span class="bug-pts board-num"><Roll value={s.points} />{final && lead ? <span class="bug-result">W by {fx(margin)}</span> : null}</span>
   </div>;
 }
 

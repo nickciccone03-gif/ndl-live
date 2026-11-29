@@ -1,6 +1,7 @@
 // Standings (DESIGN.md 5.3): the table (15 columns from 1100px, the compact two-line layout below), clinch marks
 // (ported), the playoff line, and the tiebreakers. Sort lives in the hash query so it survives polls and can be shared.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useFlip } from "../ui/motion.jsx";
 import { ArrowUp, ArrowDown } from "lucide-preact";
 import { league, leagueError, refresh } from "../store.js";
 import { useHashParams } from "../hash.js";
@@ -24,12 +25,12 @@ const two = (v, s) => <><span class="v">{v}</span><span class="s">{s}</span></>;
 const MARK = { bye: ["BYE", "Clinched a bye"], playoffs: ["IN", "Clinched a playoff spot"], eliminated: ["OUT", "Eliminated"] };
 
 // On phones the mark rides on the second line, where a long name can't push it out of view.
-function TeamCell({ t, mark, avatar, sub, markBelow = false }) {
+function TeamCell({ t, seed, mark, avatar, sub, markBelow = false }) {
   const m = mark ? MARK[mark] : null;
   const tag = m ? <abbr class={`mark ${mark}`} title={m[1]}>{m[0]}</abbr> : null;
   return <div class="tcell">
     <span class="rank board-num">{t.rank}</span>
-    <span class="seed">{t.seed ? <Shield filled={t.seed <= 2} size={12} label={t.seed <= 2 ? "Bye seed" : "Playoff seed"} /> : null}</span>
+    <span class="seed">{seed ? <Shield filled={seed <= 2} size={12} label={seed <= 2 ? "Bye seed" : "Playoff seed"} /> : null}</span>
     {avatar ? <Avatar team={t} size={24} /> : null}
     <span class="tname">
       <span class="v"><TeamLink team={t} />{markBelow ? null : tag}</span>
@@ -39,9 +40,10 @@ function TeamCell({ t, mark, avatar, sub, markBelow = false }) {
 }
 
 function columns(d, wide, marks) {
+  const cut = d.league.settings.playoff_teams ?? 6, seedOf = (t) => d.completed && t.rank <= cut ? t.rank : null;
   const team = { key: "rank", label: "Team", cls: "l team-col", dir: 1, value: (t) => t.rank };
   if (!wide) return [
-    { ...team, cell: (t) => <TeamCell t={t} mark={marks[t.id]} markBelow sub={<><Streak s={t.streak} /> · ${t.faab}</>} /> },
+    { ...team, cell: (t) => <TeamCell t={t} seed={seedOf(t)} mark={marks[t.id]} markBelow sub={<><Streak s={t.streak} /> · ${t.faab}</>} /> },
     { key: "pct", label: "Rec", value: (t) => t.pct, cell: (t) => two(rec(t.w, t.l, t.t), pct(t.pct)) },
     { key: "pf", label: "PF", value: (t) => t.pf, cell: (t) => two(fx(t.pf, 0), fx(t.avgPf, 1)) },
     { key: "pa", label: "PA", value: (t) => t.pa, cell: (t) => two(fx(t.pa, 0), fx(t.avgPa, 1)) },
@@ -49,7 +51,7 @@ function columns(d, wide, marks) {
     { key: "allPct", label: "AP", value: (t) => t.allPct, cell: (t) => two(pct(t.allPct), rec(t.aw, t.al, t.at)) },
   ];
   return [
-    { ...team, cell: (t) => <TeamCell t={t} mark={marks[t.id]} avatar sub={`@${t.username}`} /> },
+    { ...team, cell: (t) => <TeamCell t={t} seed={seedOf(t)} mark={marks[t.id]} avatar sub={`@${t.username}`} /> },
     { key: "w", label: "W", value: (t) => t.w, cell: (t) => t.w },
     { key: "l", label: "L", value: (t) => t.l, cell: (t) => t.l },
     ...(d.teams.some((t) => t.t) ? [{ key: "t", label: "T", value: (t) => t.t, cell: (t) => t.t }] : []),
@@ -73,7 +75,6 @@ function Table({ d }) {
   const cut = d.league.settings.playoff_teams ?? 6;
   const ctx = { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: cut };
   const marks = Object.fromEntries(d.teams.map((t) => [t.id, clinchStatus(t, ctx)]));
-  for (const t of d.teams) t.seed = d.completed && t.rank <= cut ? t.rank : null;
   const cols = columns(d, wide, marks);
   const col = cols.find((c) => c.key === params.get("sort")) ?? cols[0];
   const dir = params.get("dir") === "desc" ? -1 : params.get("dir") === "asc" ? 1 : (col.dir ?? -1);
@@ -87,14 +88,16 @@ function Table({ d }) {
     setParams(c.key === "rank" && next === 1 ? {} : { sort: c.key, dir: next === 1 ? "asc" : "desc" });
   };
   const Arrow = dir === 1 ? ArrowUp : ArrowDown;
+  const body = useRef(null);
+  useFlip(body, `${col.key}:${dir}`);
   return <div class={`table-wrap${wide ? " wide" : ""}`}>
     <table class={`stand${wide ? " wide" : " compact"}`}>
       <caption class="sr-only">Standings{official ? ", official order" : `, sorted by ${col.label}`}</caption>
       <thead><tr>{cols.map((c) => <th key={c.key} scope="col" class={c.cls ?? ""} aria-sort={c.key === col.key ? (dir === 1 ? "ascending" : "descending") : undefined}>
         <button type="button" onClick={() => sortBy(c)}>{c.label}{c.key === col.key ? <Arrow size={12} strokeWidth={2.5} aria-hidden="true" /> : null}</button>
       </th>)}</tr></thead>
-      <tbody>{rows.map((t) => [
-        <tr key={t.id}>{cols.map((c) => <td key={c.key} class={c.cls ?? ""}>{c.cell(t)}</td>)}</tr>,
+      <tbody ref={body}>{rows.map((t) => [
+        <tr key={t.id} data-flip={t.id}>{cols.map((c) => <td key={c.key} class={c.cls ?? ""}>{c.cell(t)}</td>)}</tr>,
         official && d.completed && t.rank === cut ? <tr key="cut" class="cut" aria-hidden="true"><td colSpan={cols.length}><span>Playoff line</span></td></tr> : null,
       ])}</tbody>
     </table>

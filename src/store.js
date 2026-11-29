@@ -121,13 +121,19 @@ export function ensureForecast() {
   ensureHistory();
 }
 
+// 5,000 simulated seasons cost a phone real time, so they rerun only when the inputs move meaningfully: a new final
+// week, or a live projected final changing by a point or more. Polls in between reuse the last result.
+let oddsMemo = { key: null, value: null };
 export const seasonOdds = computed(() => {
   const d = league.value, inp = forecastInputs.value, P = players.value;
   if (!d || !inp || !P || inp.completed !== d.completed) return null;
-  const live = liveForecast.value;
-  const liveFinals = live ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
-  try { return seasonForecast(d, history.value, P, inp.projByWeek, inp.schedule, { liveFinals: live?.every((m) => m.win) ? liveFinals : null }); }
-  catch (e) { console.error(e); return null; }
+  const live = liveForecast.value, useLive = live?.every((m) => m.win);
+  const liveFinals = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
+  const key = JSON.stringify([d.completed, !!history.value, liveFinals ? [...liveFinals].map(([id, v]) => [id, Math.round(v)]) : null]);
+  if (oddsMemo.key === key) return oddsMemo.value;
+  try { oddsMemo = { key, value: seasonForecast(d, history.value, P, inp.projByWeek, inp.schedule, { liveFinals }) }; }
+  catch (e) { console.error(e); oddsMemo = { key, value: null }; }
+  return oddsMemo.value;
 });
 
 /** Every player on a roster now or in any finished week's lineup or bench: best lineups need all their positions. */

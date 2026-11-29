@@ -69,6 +69,20 @@ try {
     const got = await probe.evaluate(() => location.hash);
     if (got !== want) fail(`redirect ${from}: landed on "${got}", want "${want}"`); else console.log(`redirect ${from} -> ${got}`);
   }
+  // Page changes cross-fade through a view transition. Every route check below runs with reduced motion (steady
+  // screenshots), so time one real tab navigation here, with motion on: a stalled update freezes every tap.
+  await probe.goto(`${BASE}#/`);
+  await probe.waitForSelector(".topnav a[href='#/standings']");
+  const vt = await probe.evaluate(async () => {
+    if (!document.startViewTransition) return null;
+    const t0 = performance.now();
+    const done = new Promise((r) => { const orig = document.startViewTransition.bind(document); document.startViewTransition = (cb) => { const t = orig(cb); t.finished.then(() => r(performance.now() - t0)); return t; }; });
+    document.querySelector(".topnav a[href='#/standings']").click();
+    return Math.round(await Promise.race([done, new Promise((r) => setTimeout(() => r(9999), 6000))]));
+  });
+  if (vt === null) console.log("  WARN no view transitions in this browser");
+  else if (vt > 500) fail(`navigation transition took ${vt} ms`);
+  else console.log(`navigation transition: ${vt} ms`);
   await probe.close();
 
   const rules = await checkRules(BASE, browser);

@@ -161,7 +161,7 @@ function Trades({ H, fid }) {
       <div><dt class="label">Players</dt><dd class="board-num">{t.playersOut}</dd><dd class="rk">out · {t.playersIn} in</dd></div>
     </dl>
     <ul class="bars">{t.partners.slice(0, 3).map((p) => <li key={p.id}><Link href={`/team/${p.id}`} class="team-link">{H.managers[p.id]?.name}</Link>
-      <span class="bar" aria-hidden="true"><i style={{ width: `${(p.count / max) * 100}%` }} /></span><b>{p.count}</b></li>)}</ul>
+      <span class="bar" aria-hidden="true"><i class="grow" style={{ width: `${(p.count / max) * 100}%`, "--i": t.partners.indexOf(p) }} /></span><b>{p.count}</b></li>)}</ul>
     <Link href={`/history/trades?m=${fid}`} class="more-link pressable">All trades</Link>
   </Module>;
 }

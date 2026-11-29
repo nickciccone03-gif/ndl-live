@@ -31,7 +31,12 @@ export function navigate(to, { replace = false } = {}) {
   if (href === location.hash) return;
   if (!replace) pushed++;
   history[replace ? "replaceState" : "pushState"](null, "", href);
-  dispatchEvent(new HashChangeEvent("hashchange"));
+  // A new page cross-fades where the browser supports view transitions; replacing the query (a sort) doesn't.
+  // Preact renders in a microtask, so a zero timer resolves after the new page is in the DOM. Not requestAnimationFrame:
+  // rendering is paused while a transition waits on its update, so a frame callback would never come (4s freeze).
+  const change = () => new Promise((done) => { dispatchEvent(new HashChangeEvent("hashchange")); setTimeout(done, 0); });
+  if (!replace && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(change);
+  else change();
 }
 
 export const useHashPath = () => [useHash(() => parts()[0]), navigate];

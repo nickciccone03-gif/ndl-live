@@ -9,7 +9,8 @@
 .grid-wrap:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
 .rgrid { border-collapse: separate; border-spacing: 0; font: var(--t-cell); font-size: 12px; }
 .rgrid th, .rgrid td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; }
-.rgrid thead th { height: 44px; min-width: 52px; background: var(--surface-2); position: sticky; top: 0; z-index: 1; }
+/* Only the name column sticks: the grid scrolls sideways in its box, the page scrolls it vertically. */
+.rgrid thead th { position: relative; height: 44px; min-width: 52px; background: var(--surface-2); } /* relative: holds the hidden labels inside the scroll box */
 .rgrid thead th .avatar { margin: 0 auto; }
 .rgrid .corner, .rgrid tbody th { position: sticky; left: 0; z-index: 2; background: var(--surface-2); }
 .rgrid .corner { z-index: 3; }

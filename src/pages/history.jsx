@@ -1,6 +1,7 @@
 // History (DESIGN.md 5.9): trophy room, all-time standings, record book, trades with the trade log, draft history.
 // Everything comes from loadHistory (data/history.json plus the live Sleeper season), loaded once per session.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useFlip } from "../ui/motion.jsx";
 import { Link, useLocation } from "wouter-preact";
 import { ArrowUp, ArrowDown, ChevronDown, ChevronRight } from "lucide-preact";
 import { history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE } from "../store.js";
@@ -67,13 +68,15 @@ function SortTable({ cols, rows, caption, tie }) {
   const dir = params.get("dir") === "asc" ? 1 : params.get("dir") === "desc" ? -1 : (col.dir ?? -1);
   const sorted = [...rows].sort((a, b) => { const x = col.value(a) ?? -Infinity, y = col.value(b) ?? -Infinity; return (x < y ? -1 : x > y ? 1 : 0) * dir || tie(a, b); });
   const Arrow = dir === 1 ? ArrowUp : ArrowDown;
+  const body = useRef(null);
+  useFlip(body, `${col.key}:${dir}`);
   return <div class="table-wrap"><table class="htable">
     <caption class="sr-only">{caption}</caption>
     <colgroup>{cols.map((c) => <col key={c.key} style={c.w ? { width: c.w } : undefined} />)}</colgroup>
     <thead><tr>{cols.map((c) => <th key={c.key} scope="col" class={c.l ? "l" : ""} aria-sort={c === col ? (dir === 1 ? "ascending" : "descending") : undefined}>
       <button type="button" onClick={() => { const next = c === col ? -dir : (c.dir ?? -1); setParams({ sort: c.key, dir: next === 1 ? "asc" : "desc" }); }}>
         {c.label}{c === col ? <Arrow size={12} strokeWidth={2.5} aria-hidden="true" /> : null}</button></th>)}</tr></thead>
-    <tbody>{sorted.map((r) => <tr key={r.id}>{cols.map((c) => <td key={c.key} class={c.l ? "l" : ""}>{c.cell(r)}</td>)}</tr>)}</tbody>
+    <tbody ref={body}>{sorted.map((r) => <tr key={r.id} data-flip={r.id}>{cols.map((c) => <td key={c.key} class={c.l ? "l" : ""}>{c.cell(r)}</td>)}</tr>)}</tbody>
   </table></div>;
 }
 
@@ -118,11 +121,13 @@ const RECORDS = [
   ["lastPlace", "Last place", "count"],
 ];
 
-function Records({ H }) {
-  const [params, setParams] = useHashParams();
-  const key = RECORDS.some(([k]) => k === params.get("r")) ? params.get("r") : "high";
-  const [, label, kind] = RECORDS.find(([k]) => k === key);
-  const rows = H.records[key];
+/** Each record's natural opposite, shown beside it on desktop. */
+const PARTNER = { high: "low", low: "high", blowout: "close", close: "blowout", winStreak: "lossStreak", lossStreak: "winStreak",
+  seasonPf: "seasonLowPf", seasonLowPf: "seasonPf", bestSeason: "worstSeason", worstSeason: "bestSeason", titleGame: "lastPlace", lastPlace: "titleGame" };
+
+function RecordList({ H, k }) {
+  const [, label, kind] = RECORDS.find(([x]) => x === k);
+  const rows = H.records[k];
   const when = (g) => `${g.year} · ${g.kind === "F" ? "Final" : g.kind === "P" ? "Playoffs" : `Wk ${g.week}`}`;
   const at = (p) => `${p.year} wk ${p.week}`;
   const line = (r) => {
@@ -136,19 +141,11 @@ function Records({ H }) {
   const note = kind === "season" || kind === "record" ? "Finished regular seasons."
     : kind === "streak" ? "Regular-season games in a row, across seasons."
     : kind === "count" ? "Finished seasons: the playoff seeds first, the rest by win % then points."
-    : key === "titleGame" ? "Title games, both sides."
-    : key === "low" ? `Regular season and championship bracket games.${H.records.emptyZeros ? ` ${H.records.emptyZeros} empty-lineup zeros are left out.` : ""}`
+    : k === "titleGame" ? "Title games, both sides."
+    : k === "low" ? `Regular season and championship bracket games.${H.records.emptyZeros ? ` ${H.records.emptyZeros} empty-lineup zeros are left out.` : ""}`
     : "Regular season and championship bracket games.";
   const [first, ...rest] = rows ?? [];
-  // The chosen record can sit off-screen in the chip row (a shared link, or after a reload): bring it into view.
-  useEffect(() => {
-    const chip = document.querySelector(`.chips.inline [aria-pressed="true"]`), bar = chip?.parentElement;
-    if (chip && bar) bar.scrollLeft = chip.offsetLeft - bar.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2;
-  }, [key]);
-  return <Module title="Record book" id="records">
-    <div class="chips inline" role="group" aria-label="Record">
-      {RECORDS.map(([k, l]) => <button key={k} type="button" class="chip pressable" aria-pressed={k === key} onClick={() => setParams({ r: k })}>{l}</button>)}
-    </div>
+  return <div class="rec-list">
     {!first ? <Empty title="No record yet." /> : <>
       {(() => { const [who, sub, value, unit] = line(first); return <div class="rec-top"><span class="rec-label label">{label} · #1</span>
         <span class="rec-value board-num">{value}</span><span class="rec-unit">{unit}</span>
@@ -159,6 +156,23 @@ function Records({ H }) {
       </table>
     </>}
     <p class="note">{note}</p>
+  </div>;
+}
+
+function Records({ H }) {
+  const [params, setParams] = useHashParams();
+  const wide = useWide("(min-width: 900px)");
+  const key = RECORDS.some(([k]) => k === params.get("r")) ? params.get("r") : "high";
+  // The chosen record can sit off-screen in the chip row (a shared link, or after a reload): bring it into view.
+  useEffect(() => {
+    const chip = document.querySelector(`.chips.inline [aria-pressed="true"]`), bar = chip?.parentElement;
+    if (chip && bar) bar.scrollLeft = chip.offsetLeft - bar.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2;
+  }, [key]);
+  return <Module title="Record book" id="records">
+    <div class="chips inline" role="group" aria-label="Record">
+      {RECORDS.map(([k, l]) => <button key={k} type="button" class="chip pressable" aria-pressed={k === key} onClick={() => setParams({ r: k })}>{l}</button>)}
+    </div>
+    {wide ? <div class="rec-pair"><RecordList H={H} k={key} /><RecordList H={H} k={PARTNER[key]} /></div> : <RecordList H={H} k={key} />}
   </Module>;
 }
 
@@ -196,7 +210,7 @@ function Trades({ H }) {
             <td>{two(<span class="gold">{t.trades}</span>, `${fx(t.perSeason, 1)}/yr`)}</td>
             <td>{two(`${t.picksOut} out`, `${t.picksIn} in`)}</td><td>{two(`${t.playersOut} out`, `${t.playersIn} in`)}</td></tr>,
           isOpen ? <tr key={`${t.id}-p`} class="partners"><td colSpan={4}><ul>{t.partners.map((p) => <li key={p.id}>
-            <MLink H={H} id={p.id} /><span class="bar" aria-hidden="true"><i style={{ width: `${(p.count / max) * 100}%` }} /></span><b>{p.count}</b></li>)}</ul></td></tr> : null];
+            <MLink H={H} id={p.id} /><span class="bar" aria-hidden="true"><i class="grow" style={{ width: `${(p.count / max) * 100}%`, "--i": t.partners.indexOf(p) }} /></span><b>{p.count}</b></li>)}</ul></td></tr> : null];
         })}</tbody>
       </table>
       <p class="note">Tap a manager for trade partners. Picks and players count each one sent or received.</p>
@@ -222,8 +236,22 @@ function Trades({ H }) {
   </>;
 }
 
+/** A season's draft as a board: one row per round, one column per pick. */
+function Board({ H, rows }) {
+  const rounds = [...new Set(rows.map((d) => d.round))].sort((x, y) => x - y), picks = Math.max(...rows.map((d) => d.pick));
+  return <div class="board-wrap"><div class="board" style={{ gridTemplateColumns: `48px repeat(${picks}, minmax(84px, 1fr))` }} role="table" aria-label="Draft board">
+    <div class="bh" role="columnheader" />{Array.from({ length: picks }, (_, i) => <div key={i} class="bh label" role="columnheader">{i + 1}</div>)}
+    {rounds.map((rd) => [<div key={`r${rd}`} class="br label" role="rowheader">R{rd}</div>,
+      ...Array.from({ length: picks }, (_, i) => { const d = rows.find((x) => x.round === rd && x.pick === i + 1);
+        return <div key={`${rd}-${i}`} class={`bc${rd === 1 ? " r1" : ""}`} role="cell">{d ? <>
+          <span class="bc-p">{d.player.name}</span><span class="bc-s">{[d.player.pos, d.player.team].filter(Boolean).join(" · ")}</span>
+          <MLink H={H} id={d.franchise} /></> : null}</div>; })])}
+  </div></div>;
+}
+
 function Drafts({ H }) {
   const [params, setParams] = useHashParams();
+  const wide = useWide("(min-width: 900px)");
   const years = [...new Set(H.drafts.map((d) => d.year))].sort((a, b) => b - a);
   const team = params.get("t") ?? "", year = Number(params.get("y")) || years[0];
   const rows = H.drafts.filter((d) => team ? d.franchise === team : d.year === year).sort((a, b) => b.year - a.year || a.round - b.round || a.pick - b.pick);
@@ -235,13 +263,13 @@ function Drafts({ H }) {
       <select id="d-t" value={team} onChange={(e) => setParams({ y: params.get("y") ?? "", t: e.currentTarget.value })}><option value="">All teams</option>
         {[...H.list].sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
     </div>
-    <table class="htable"><caption class="sr-only">Draft picks</caption><colgroup><col style={{ width: team ? "78px" : "56px" }} /><col /><col style="width:36%" /></colgroup>
+    {wide && !team && rows.length ? <Board H={H} rows={rows} /> : <table class="htable"><caption class="sr-only">Draft picks</caption><colgroup><col style={{ width: team ? "78px" : "56px" }} /><col /><col style="width:36%" /></colgroup>
       <thead><tr><th class="l" scope="col">Pick</th><th class="l" scope="col">Player</th><th class="l" scope="col">Team</th></tr></thead>
       <tbody>{rows.map((d) => <tr key={`${d.year}-${d.round}-${d.pick}`}>
         <td class={`l board-num pickno${d.round === 1 ? " gold" : ""}`}>{team ? `${d.year} ` : ""}{d.round}.{String(d.pick).padStart(2, "0")}</td>
         <td class="l">{two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}</td>
         <td class="l"><span class="v"><MLink H={H} id={d.franchise} /></span></td></tr>)}</tbody>
-    </table>
+    </table>}
     <p class="note">Rookie drafts from 2016. MFL has no picks recorded for the 2015 startup draft, and Sleeper's 2026 draft only set up rosters for the move.</p>
   </Module>;
 }

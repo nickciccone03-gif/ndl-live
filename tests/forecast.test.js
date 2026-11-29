@@ -38,6 +38,19 @@ describe("ESPN scoreboard", () => {
   });
 });
 
+describe("matchupForecast byes", async () => {
+  const { matchupForecast } = await import("../forecast.js");
+  const games = new Map(Array.from({ length: 26 }, (_, i) => [`T${i}`, { team: `T${i}`, phase: "scheduled", secondsRemaining: 3600, kickoff: "2026-11-29T18:00:00Z" }]));
+  const side = (id, team) => ({ team: { id }, points: 0, starters: [{ id: `p${id}`, points: 0 }], bench: [] });
+  it("treats a team missing from a full scoreboard as a bye, so the game still gets a chance", () => {
+    const players = { p1: { team: "T0" }, p2: { team: "BYE" } };
+    const proj = new Map([["p1", 20], ["p2", 15]]);
+    const [m] = matchupForecast([[side(1), side(2)]], players, games, proj);
+    expect(m.sides[1].rows.p2.state).toBe("bye");
+    expect(m.win[0]).toBeGreaterThan(0.5);
+  });
+});
+
 describe("NDL ranking and bracket", () => {
   it("breaks a win tie on record among the tied teams before points", () => {
     // Teams 0 and 1 tie on wins; 1 beat 0, so 1 ranks first despite fewer points.
