@@ -791,3 +791,31 @@ Each phase ends with `npm run build` producing a `dist/` that could ship.
 11. Projections: the plan uses Sleeper's public projections feed alone (free, no key, undocumented, RotoWire's numbers). The alternatives are adding ESPN's projections through a build script (free, undocumented, closer to Dynasty Command's blend, but only as fresh as the last script run), or cutting win likelihood, odds and power rankings. Which?
 12. Trade grades and Win Now / Future are the most show-off-worthy things Dynasty Command has. Porting them needs this site to gain its own dated value source and weekly player scores from MFL (section 8.3): a public dynasty value archive such as DynastyProcess's would have to be checked for coverage and terms first. Worth a later phase?
 13. Is it fine for a public page to call ESPN's scoreboard feed from visitors' browsers? It's the only source of game clocks the site can reach by itself.
+
+## 11. Teams rebuild (T1–T3)
+
+Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisions:
+- FAAB bids and waiver history show on team pages (Sleeper already shows them to members).
+- Player ages show on rosters.
+- The T3 player-id crosswalk may use DynastyProcess's public id file at build time.
+- The Teams index stays in real standings order (the bylaws' tiebreaks), with sorting as an option.
+- Franchise greats (T2) show both points while rostered (bench included) and points started.
+
+**T1 (done): no new data.**
+- Index: a card per franchise with record, PF rank, power, playoff odds, last five, this week's game, all-time record, playoff trips and picks held. Sort by Standings (default), Power, All-time, Titles or Picks (`?sort=`).
+- Team page: all-time facts in the hero, a sticky section bar, and these modules:
+  - *Season:* streak, luck, lineup efficiency, FAAB and a this-week card.
+  - *Roster:* points, PPG and starts per player, plus each position group's started points and rank of 12.
+  - *Draft capital:* every pick 2027–2029 from Sleeper's traded picks.
+  - *Moves:* waivers, bids, adds and drops, with points since each add.
+  - *Year by year:* a finish strip and each season's PF rank.
+  - *Draft picks:* folded to 12 rows.
+  - *Trades:* the five latest, two-sided.
+  - *Rivals:* a table of all 11 opponents.
+- Phone order: Season, Roster, Capital, Moves, History, Draft, Trades, Rivals, Records. Desktop: Season, Roster, History and Draft on the left; the rest on the right.
+- Standings and Odds team names wrap instead of cutting off.
+- `ensurePlayers` queues a request made while a load is running, instead of dropping it.
+
+**T2:** bake `rosterScores` and `drafts[].from` from the MFL cache. Adds Franchise greats and a draft record with points.
+
+**T3:** an MFL to Sleeper player-id crosswalk. Adds "still here" on drafted players.

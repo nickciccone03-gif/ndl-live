@@ -9,3 +9,5 @@
 .op.sure { color: var(--win); } .op.gone { color: var(--ink-3); }
 .op.title { color: var(--gold-hi); }
 .op.title.gone { color: var(--ink-3); }
+.odds-t td { padding-top: 6px; padding-bottom: 6px; }
+.odds-t .otn .v { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }

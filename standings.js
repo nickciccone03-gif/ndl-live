@@ -87,6 +87,8 @@ export async function loadLeague(leagueId, week) {
     rosters: Object.fromEntries(rosters.map((r) => [r.roster_id, { players: r.players ?? [], starters: r.starters ?? [], reserve: r.reserve ?? [], taxi: r.taxi ?? [] }])),
     weeks: Object.fromEntries(weeks.map((w) => [w, pairs(matchups[w], byId)])), // Sleeper's bracket before the regular season ends is its own projection, so finalists come from it only after.
     draft: await draftRace(teams, byId, picks, league, completed >= lastRegular ? bracket : []), mismatched, tiebreaks,
+    // Sleeper's traded-pick rows (only picks that changed hands; every other pick is still its original team's).
+    tradedPicks: picks ?? [], draftRounds: s.draft_rounds ?? 4,
     // Sleeper's winners bracket ([] before the playoffs): rounds r, teams t1/t2, winner w, placement p (1 = title game).
     bracket };
 }
@@ -116,7 +118,7 @@ function pairs(entries, byId) {
  * Names for player ids. Sleeper's player list is ~2.6 MB, so it's fetched at most once a day per browser and only
  * the ids asked for are kept; an id missing from the kept set fetches it again.
  */
-const PLAYERS_KEY = "ndl-players-v3";
+const PLAYERS_KEY = "ndl-players-v4";
 export async function loadPlayers(ids) {
   let cache = null;
   try { cache = JSON.parse(localStorage.getItem(PLAYERS_KEY)); } catch { /* no storage */ }
@@ -128,8 +130,9 @@ export async function loadPlayers(ids) {
   for (const id of wanted) {
     const p = all[id];
     map[id] = p ? { name: p.position === "DEF" ? p.last_name : p.full_name || `${p.first_name} ${p.last_name}`,
-      pos: p.position ?? "", team: p.team ?? "", status: p.injury_status ?? "", fantasy_positions: p.fantasy_positions ?? [] }
-      : { name: id, pos: "", team: "", status: "", fantasy_positions: [] };
+      pos: p.position ?? "", team: p.team ?? "", status: p.injury_status ?? "", fantasy_positions: p.fantasy_positions ?? [],
+      age: p.age ?? null, exp: p.years_exp ?? null }
+      : { name: id, pos: "", team: "", status: "", fantasy_positions: [], age: null, exp: null };
   }
   try { localStorage.setItem(PLAYERS_KEY, JSON.stringify({ at: fresh ? cache.at : Date.now(), map })); } catch { /* full or blocked */ }
   return map;

@@ -12,7 +12,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const { chromium } = createRequire("C:/Users/nickc/Developer/NDL Assistant/package.json")("playwright");
 const PORT = 4173, BASE = `http://localhost:${PORT}/`;
 // Every route the site serves; later phases add to this list.
-export const ROUTES = ["/", "/week/1", "/week/11", "/week/11/game/0", "/week/12/game/2", "/standings", "/standings?sort=pf&dir=desc", "/standings/odds", "/draft", "/teams", "/team/0012", "/team/0010", "/team/9999", "/rivals", "/rivals?team=0012", "/rivals/0012/0004", "/history", "/history/all-time", "/history/records", "/history/records?r=lossStreak", "/history/trades", "/history/trades?open=0007", "/history/drafts", "/history/drafts?t=0012", "/season/2025", "/season/2015", "/season/2026", "/season/1999", "/rules", "/rules/trades", "/nowhere"];
+export const ROUTES = ["/", "/week/1", "/week/11", "/week/11/game/0", "/week/12/game/2", "/standings", "/standings?sort=pf&dir=desc", "/standings/odds", "/draft", "/teams", "/teams?sort=picks", "/team/0012", "/team/0010", "/team/9999", "/rivals", "/rivals?team=0012", "/rivals/0012/0004", "/history", "/history/all-time", "/history/records", "/history/records?r=lossStreak", "/history/trades", "/history/trades?open=0007", "/history/drafts", "/history/drafts?t=0012", "/season/2025", "/season/2015", "/season/2026", "/season/1999", "/rules", "/rules/trades", "/nowhere"];
 const WIDTHS = [320, 393, 768, 1280];
 const SCREEN_WIDTHS = { 393: 852, 1280: 900 };
 const FIRST_SEASON = 2015, LAST_FINISHED = 2025;

@@ -163,3 +163,90 @@ export function bracketAgrees(bracket, teams, playoffTeams = 6) {
   const sleeperIn = [...sleeper].filter((id) => !rules.has(id)), bylawsIn = [...rules].filter((id) => !sleeper.has(id));
   return { ok: !sleeperIn.length && !bylawsIn.length, sleeperIn, bylawsIn };
 }
+
+// ---- Team pages, phase T1 (DESIGN.md 11): roster numbers, draft capital, moves, opponents, trades. ----
+
+const GROUP_KEYS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+/** The fantasy group a player counts in: his position, else his first listed fantasy position that is a group (Travis Hunter is a CB who plays WR). */
+export const groupOf = (p) => (GROUP_KEYS.includes(p?.pos) ? p.pos : p?.fantasy_positions?.find((x) => GROUP_KEYS.includes(x)) ?? null);
+
+/** Each player's season on one roster: points scored while on it (bench or start), weeks on it, starts and points a week. */
+export function playerSeason(weeks, rosterId) {
+  const out = {};
+  for (const pairs of Object.values(weeks)) {
+    const me = pairs.flat().find((s) => s.team.id === rosterId);
+    if (!me) continue;
+    for (const [list, started] of [[me.starters, true], [me.bench, false]]) for (const x of list) {
+      if (!x.id || x.id === "0") continue;
+      const r = (out[x.id] ??= { points: 0, games: 0, starts: 0, startPts: 0 });
+      r.points += x.points; r.games++;
+      if (started) { r.starts++; r.startPts += x.points; }
+    }
+  }
+  for (const r of Object.values(out)) r.ppg = r.games ? r.points / r.games : null;
+  return out;
+}
+
+/** Points each team got from its starters at each position group this season, and its rank of all teams (1 = most). */
+export function groupRanks(weeks, teamIds, P) {
+  const pts = Object.fromEntries(teamIds.map((id) => [id, Object.fromEntries(GROUP_KEYS.map((g) => [g, 0]))]));
+  for (const pairs of Object.values(weeks)) for (const s of pairs.flat()) {
+    if (!pts[s.team.id]) continue;
+    for (const x of s.starters) { const g = groupOf(P?.[x.id]); if (g) pts[s.team.id][g] += x.points; }
+  }
+  const out = {};
+  for (const id of teamIds) out[id] = Object.fromEntries(GROUP_KEYS.map((g) => [g, { points: pts[id][g], rank: 1 + teamIds.filter((o) => pts[o][g] > pts[id][g]).length }]));
+  return out;
+}
+
+/**
+ * Who holds every pick in `seasons` × rounds 1..`rounds`. Sleeper lists only picks that changed hands, so every other
+ * pick is its original team's. Per team: picks it holds (with whose they were) and its own picks held elsewhere.
+ */
+export function pickInventory(tradedPicks, teamIds, rounds, seasons) {
+  const moved = new Map(tradedPicks.map((p) => [`${p.season}|${p.round}|${p.roster_id}`, p.owner_id]));
+  const out = Object.fromEntries(teamIds.map((id) => [id, { held: [], away: [] }]));
+  for (const season of seasons) for (let round = 1; round <= rounds; round++) for (const orig of teamIds) {
+    const owner = moved.get(`${season}|${round}|${orig}`) ?? orig;
+    out[owner]?.held.push({ season, round, from: orig });
+    if (owner !== orig) out[orig].away.push({ season, round, to: owner });
+  }
+  return out;
+}
+
+/** A roster's waiver and free-agent moves, newest first, with what each added player has scored for it since. */
+export function teamMoves(moves, rosterId, weeks) {
+  const mine = moves.filter((m) => m.roster === rosterId);
+  const since = (pid, week) => {
+    let pts = 0, games = 0;
+    for (const [w, pairs] of Object.entries(weeks)) {
+      if (week != null && Number(w) < week) continue;
+      const me = pairs.flat().find((s) => s.team.id === rosterId);
+      const x = me && [...me.starters, ...me.bench].find((y) => y.id === pid);
+      if (x) { pts += x.points; games++; }
+    }
+    return { pts, games };
+  };
+  const rows = mine.map((m) => ({ ...m, since: m.adds.map((pid) => ({ id: pid, ...since(pid, m.week) })) }));
+  const best = rows.flatMap((m) => m.since).filter((x) => x.games).sort((a, b) => b.pts - a.pts)[0] ?? null;
+  return { rows, faabSpent: mine.reduce((s, m) => s + (m.bid ?? 0), 0), adds: mine.reduce((s, m) => s + m.adds.length, 0),
+    claims: mine.filter((m) => m.type === "waiver").length, best };
+}
+
+/** A franchise's most recent trades, newest first: each as what it got and what it sent. */
+export function tradeLedger(H, fid, n = 5) {
+  return H.trades.filter((t) => t.teams.includes(fid)).slice().reverse().slice(0, n).map((t) => {
+    const k = t.teams.indexOf(fid);
+    return { year: t.year, ts: t.ts, partner: t.teams[1 - k], got: t.gave[1 - k], sent: t.gave[k] };
+  });
+}
+
+/** Every finished season's finish for one franchise, oldest first, for the history strip. */
+export function finishStrip(H, fid) {
+  return teamSeasons(H, fid).filter((r) => !r.live).reverse().map((r) => {
+    const field = H.games.regular.filter((g) => g.year === r.year);
+    const pf = {};
+    for (const g of field) { pf[g.a] = (pf[g.a] ?? 0) + g.ap; pf[g.b] = (pf[g.b] ?? 0) + g.bp; }
+    return { year: r.year, seed: r.seed, finish: r.finish, pfRank: 1 + Object.values(pf).filter((v) => v > r.pf).length };
+  });
+}

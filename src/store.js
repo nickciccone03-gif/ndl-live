@@ -67,10 +67,12 @@ export const viewOf = (w) => (!league.value || w == null || w === league.value.s
 // Player names, positions and injuries (Sleeper's list, cached a day by loadPlayers).
 export const players = signal(null);
 let playersLoad = null;
-export function ensurePlayers(ids) {
+export function ensurePlayers(ids, queued = false) {
   const have = players.value;
   if (have && ids.every((id) => !id || id === "0" || id in have)) return;
-  playersLoad ??= loadPlayers(ids)
+  // A load already running may not cover these ids: ask again once it finishes, rather than dropping the request.
+  if (playersLoad) { if (!queued) playersLoad.then(() => ensurePlayers(ids, true)); return; }
+  playersLoad = loadPlayers(ids)
     .then((map) => { players.value = { ...(players.value ?? {}), ...map }; })
     .catch((e) => console.error(e))
     .finally(() => { playersLoad = null; });

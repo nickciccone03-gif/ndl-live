@@ -176,7 +176,7 @@ function Records({ H }) {
   </Module>;
 }
 
-function assetLabel(H, x, giver) {
+export function assetLabel(H, x, giver) {
   if (x.pick) {
     const p = x.pick, base = p.slot ? `${p.year} ${p.round}.${String(p.slot).padStart(2, "0")}` : `${p.year} R${p.round}`;
     return p.from && p.from !== giver ? `${base} (from ${H.managers[p.from]?.name ?? p.from})` : base;

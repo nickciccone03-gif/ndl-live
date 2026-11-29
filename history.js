@@ -37,7 +37,16 @@ async function sleeperSeason(leagueId, h) {
   });
   const txWeeks = Array.from({ length: 19 }, (_, i) => i);
   const tx = (await Promise.all(txWeeks.map((w) => get(`/league/${leagueId}/transactions/${w}`).catch(() => [])))).flat();
-  const seen = new Set(), trades = [];
+  const seen = new Set(), trades = [], moves = [];
+  // Waiver claims, free-agent pickups and commissioner moves: one row per transaction, by Sleeper roster id.
+  for (const t of tx) {
+    if (t.type === "trade" || t.status !== "complete" || seen.has(t.transaction_id)) continue;
+    seen.add(t.transaction_id);
+    for (const r of t.roster_ids ?? []) moves.push({ roster: r, type: t.type, ts: t.created, week: t.leg ?? null,
+      adds: Object.entries(t.adds ?? {}).filter(([, x]) => x === r).map(([pid]) => pid),
+      drops: Object.entries(t.drops ?? {}).filter(([, x]) => x === r).map(([pid]) => pid),
+      bid: t.type === "waiver" ? t.settings?.waiver_bid ?? 0 : null });
+  }
   for (const t of tx) {
     if (t.type !== "trade" || t.status !== "complete" || seen.has(t.transaction_id)) continue;
     seen.add(t.transaction_id);
@@ -52,7 +61,7 @@ async function sleeperSeason(leagueId, h) {
   // Playoffs once Sleeper's bracket has them: p 1 is the title game.
   const final = bracket.find((m) => m.p === 1);
   const champion = final?.w ? franchiseOf[final.w] : null, runnerUp = final?.l ? franchiseOf[final.l] : null;
-  return { year, owners, games, trades, lastRegular, completedWeeks: weeks.length, champion, runnerUp, finished: !!final?.w };
+  return { year, owners, games, trades, moves, lastRegular, completedWeeks: weeks.length, champion, runnerUp, finished: !!final?.w };
 }
 
 /** History from data/history.json alone, without the live Sleeper season (for tests and offline checks). */
@@ -169,5 +178,5 @@ function build(h, live) {
   const drafts = h.drafts.map((d) => ({ ...d, player: h.players[d.player] ?? { name: d.player, pos: "" } }));
   return { managers, list, seasons: [...seasons].sort((a, b) => b.year - a.year), records, drafts, trades, players: h.players,
     built: h.built, live: live ? { year: live.year, completedWeeks: live.completedWeeks } : null, regularGames: regular.length, playoffGames: playoff.length,
-    games: { regular, playoff }, liveError: !live };
+    games: { regular, playoff }, liveError: !live, moves: (live?.moves ?? []).sort((a, b) => b.ts - a.ts) };
 }

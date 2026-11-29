@@ -70,3 +70,7 @@
 .pp-seat.won .pp-name { color: var(--gold-hi); }
 .pp-seat.tbd { grid-template-columns: 1fr; color: var(--ink-3); font-style: italic; }
 .pp-name .team-link { display: block; line-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Team names wrap to a second line rather than cutting off: on a phone "Philadelphia Pissflappers" is two lines, not "Philadelph…". */
+.stand .tname .v { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; }
+.stand.compact td { padding-top: 6px; padding-bottom: 6px; }
