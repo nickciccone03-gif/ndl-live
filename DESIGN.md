@@ -816,6 +816,11 @@ Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisio
 - Standings and Odds team names wrap instead of cutting off.
 - `ensurePlayers` queues a request made while a load is running, instead of dropping it.
 
-**T2:** bake `rosterScores` and `drafts[].from` from the MFL cache. Adds Franchise greats and a draft record with points.
+**T2 (done):**
+- The build reads MFL's weekly lineups from the cache, with no new pulls. It bakes `rosterScores`: one row per player, season and franchise, with weeks rostered, weeks scoring, starts, points and started points, all regular season. It also bakes `bestStarts`: each franchise's ten best single-week starts. history.json grows to 415 KB, 97 KB gzipped.
+- *Franchise greats:* the top 10 by points while rostered or by points started (owner: both), the best single starts, and each season's top scorer.
+- *Draft record* replaces the plain pick list. It shows each pick's points for the drafting team from his draft year on, 100+ point picks, picks with 3+ seasons there, and the best pick, ordered newest or by points.
+- **Dropped: `drafts[].from` (pick origins from MFL draft comments).** Comments name teams by names that aren't in the league exports, and the last-named team in a chain disagreed with the FP_ trade trace on 42 of 88 picks both methods could resolve. A "via" label would be wrong too often, so pick origins wait for a better source.
+- 2026 stays out of greats and the draft record until T3, which matches Sleeper and MFL players.
 
 **T3:** an MFL to Sleeper player-id crosswalk. Adds "still here" on drafted players.

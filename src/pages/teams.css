@@ -184,3 +184,7 @@
 .opp-link:hover .v { color: var(--gold-hi); }
 .res.W { color: var(--win); } .res.L { color: var(--loss); }
 .sub-h { margin: var(--s-5) 0 0; color: var(--gold); }
+.htable b.big { font-size: 17px; font-weight: 800; color: var(--ink); }
+.htable td.rk.gold { color: var(--gold); }
+.greats-t { margin-top: var(--s-2); }
+.facts + .chips.inline { margin-top: var(--s-4); }

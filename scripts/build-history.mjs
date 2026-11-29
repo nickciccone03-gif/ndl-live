@@ -19,6 +19,10 @@ const SLEEPER_START = Date.UTC(2026, 4, 28) / 1000;
 const TEAM = { GBP: "GB", KCC: "KC", NEP: "NE", NOS: "NO", SFO: "SF", TBB: "TB", LVR: "LV", JAC: "JAX", SDC: "SD", RAM: "LAR", "FA*": "FA" };
 
 const seasons = [], games = [], drafts = [], trades = [], players = {};
+// Every player's regular season on each franchise (rosterScores) and each franchise's best single starts (bestStarts),
+// from MFL's weekly lineups: points count while rostered, bench included, with starts and started points apart.
+const rosterScores = [], starts = [];
+const r2 = (x) => Math.round(x * 100) / 100;
 const player = (year, id, pool) => {
   if (!id) return null;
   if (!players[id]) {
@@ -92,13 +96,22 @@ for (const [year] of SEASONS) {
     console.warn(year, "incomplete, left out:", missing.length ? `weeks ${missing.join(",")} missing` : "no decided title game");
     continue;
   }
+  const season = {};
   for (let w = 1; w <= lastRegular; w++) {
     for (const m of list(read(year, `weeklyResults_${w}`)?.weeklyResults?.matchup)) {
       const [a, b] = list(m.franchise);
       if (!a || !b) continue;
       games.push([year, w, a.id, n(a.score), n(a.opt_pts), b.id, n(b.score), n(b.opt_pts)]);
+      for (const side of [a, b]) for (const pl of list(side.player)) {
+        const pts = n(pl.score) ?? 0, started = pl.status === "starter";
+        const key = `${side.id}|${pl.id}`;
+        const r = (season[key] ??= { fid: side.id, pid: pl.id, games: 0, played: 0, starts: 0, pts: 0, startPts: 0 });
+        r.games++; r.pts += pts; if (pts !== 0) r.played++;
+        if (started) { r.starts++; r.startPts += pts; starts.push([year, w, side.id, pl.id, pts]); }
+      }
     }
   }
+  for (const r of Object.values(season)) { player(year, r.pid, pool); rosterScores.push([year, r.fid, r.pid, r.games, r.played, r.starts, r2(r.pts), r2(r.startPts)]); }
 
   for (const g of playoffGames) games.push([year, g.week, g.teams[0], g.points[0], null, g.teams[1], g.points[1], null, g === title ? "F" : "P"]);
 
@@ -112,7 +125,10 @@ for (const [year] of SEASONS) {
 }
 
 const managers = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "managers.json"), "utf8"));
-const out = { built: new Date().toISOString().slice(0, 10), managers, seasons, games, drafts, trades, players };
+// Ten best single-week starts per franchise.
+const bestStarts = Object.values(starts.reduce((by, x) => ((by[x[2]] ??= []).push(x), by), {}))
+  .flatMap((rows) => rows.sort((a, b) => b[4] - a[4]).slice(0, 10));
+const out = { built: new Date().toISOString().slice(0, 10), managers, seasons, games, drafts, trades, players, rosterScores, bestStarts };
 fs.writeFileSync(path.join(ROOT, "data", "history.json"), JSON.stringify(out));
-console.log(`data/history.json: ${seasons.length} seasons, ${games.length} games, ${drafts.length} picks, ${trades.length} trades,`,
+console.log(`data/history.json: ${seasons.length} seasons, ${games.length} games, ${drafts.length} picks, ${trades.length} trades, ${rosterScores.length} roster seasons,`,
   `${Math.round(fs.statSync(path.join(ROOT, "data", "history.json")).size / 1024)} KB`);

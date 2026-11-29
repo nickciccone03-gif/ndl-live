@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { playerSeason, groupRanks, pickInventory, teamMoves, tradeLedger, finishStrip, groupOf } from "../derive.js";
+import { playerSeason, groupRanks, pickInventory, teamMoves, tradeLedger, finishStrip, groupOf, franchiseLeaders, seasonLeaders, draftRecord } from "../derive.js";
 
 // Two weeks of a two-team league, in loadLeague's `weeks` shape.
 const A = { id: 1 }, B = { id: 2 };
@@ -69,5 +69,28 @@ describe("tradeLedger and finishStrip", () => {
   });
   it("lists finishes oldest first with the points rank", () => {
     expect(finishStrip(H, "A")).toEqual([{ year: 2024, seed: 2, finish: "champion", pfRank: 2 }, { year: 2025, seed: null, finish: null, pfRank: 1 }]);
+  });
+});
+
+describe("franchise greats and draft record", () => {
+  const H = {
+    rosterScores: [
+      { year: 2023, fid: "A", pid: "p1", games: 14, played: 13, starts: 12, pts: 200, startPts: 180 },
+      { year: 2024, fid: "A", pid: "p1", games: 14, played: 14, starts: 14, pts: 250, startPts: 250 },
+      { year: 2024, fid: "A", pid: "p2", games: 10, played: 9, starts: 2, pts: 90, startPts: 20 },
+      { year: 2024, fid: "B", pid: "p2", games: 4, played: 4, starts: 4, pts: 60, startPts: 60 },
+    ],
+    drafts: [{ year: 2023, round: 1, pick: 3, franchise: "A", player: { id: "p1", name: "One" } }, { year: 2024, round: 2, pick: 1, franchise: "A", player: { id: "p2", name: "Two" } },
+      { year: 2026, round: 1, pick: 5, franchise: "A", player: { id: "p9", name: "Rookie" } }],
+  };
+  it("sums a player's seasons on one franchise only", () => {
+    const l = franchiseLeaders(H, "A").find((x) => x.pid === "p2");
+    expect(l).toMatchObject({ pts: 90, startPts: 20, games: 10, starts: 2, years: [2024] });
+    expect(franchiseLeaders(H, "A").find((x) => x.pid === "p1")).toMatchObject({ pts: 450, startPts: 430, years: [2023, 2024] });
+  });
+  it("finds each season's top scorer", () => expect(seasonLeaders(H, "A").map((r) => [r.year, r.pid])).toEqual([[2024, "p1"], [2023, "p1"]]));
+  it("credits a pick with what he scored for the drafting team, and marks seasons not scored yet", () => {
+    const d = draftRecord(H, "A");
+    expect(d.map((x) => [x.player.id, x.pts, x.seasons, x.scored])).toEqual([["p9", 0, 0, false], ["p2", 90, 1, true], ["p1", 450, 2, true]]);
   });
 });

@@ -175,8 +175,11 @@ function build(h, live) {
     worstSeason: [...done].sort((a, b) => a.pct - b.pct || a.pf - b.pf).slice(0, 10),
   };
 
-  const drafts = h.drafts.map((d) => ({ ...d, player: h.players[d.player] ?? { name: d.player, pos: "" } }));
-  return { managers, list, seasons: [...seasons].sort((a, b) => b.year - a.year), records, drafts, trades, players: h.players,
+  const drafts = h.drafts.map((d) => ({ ...d, player: d.player === "0000" ? { id: d.player, name: "Pick not used", pos: "" } : { id: d.player, ...(h.players[d.player] ?? { name: d.player, pos: "" }) } }));
+  // Per-player regular seasons on each franchise and each franchise's best starts, MFL seasons only (data/history.json).
+  const rosterScores = (h.rosterScores ?? []).map(([year, fid, pid, games, played, starts, pts, startPts]) => ({ year, fid, pid, games, played, starts, pts, startPts }));
+  const bestStarts = (h.bestStarts ?? []).map(([year, week, fid, pid, pts]) => ({ year, week, fid, pid, pts }));
+  return { managers, list, seasons: [...seasons].sort((a, b) => b.year - a.year), records, drafts, trades, players: h.players, rosterScores, bestStarts,
     built: h.built, live: live ? { year: live.year, completedWeeks: live.completedWeeks } : null, regularGames: regular.length, playoffGames: playoff.length,
     games: { regular, playoff }, liveError: !live, moves: (live?.moves ?? []).sort((a, b) => b.ts - a.ts) };
 }

@@ -253,3 +253,37 @@ export function finishStrip(H, fid) {
     return { year: r.year, seed: r.seed, finish: r.finish, pfRank: 1 + Object.values(pf).filter((v) => v > r.pf).length };
   });
 }
+
+// ---- Team pages, phase T2 (DESIGN.md 11): franchise greats and the draft record, from MFL weekly lineups. ----
+
+/**
+ * A franchise's players by points scored for it in MFL regular seasons: points while rostered (bench included) and
+ * points started, with weeks, starts and the seasons he spent there.
+ */
+export function franchiseLeaders(H, fid) {
+  const by = {};
+  for (const r of H.rosterScores ?? []) {
+    if (r.fid !== fid) continue;
+    const x = (by[r.pid] ??= { pid: r.pid, pts: 0, startPts: 0, games: 0, starts: 0, years: [] });
+    x.pts += r.pts; x.startPts += r.startPts; x.games += r.games; x.starts += r.starts; x.years.push(r.year);
+  }
+  return Object.values(by).map((x) => ({ ...x, years: x.years.sort((a, b) => a - b) }));
+}
+
+/** Each MFL season's top scorer for a franchise (points while rostered), newest first. */
+export function seasonLeaders(H, fid) {
+  const best = {};
+  for (const r of H.rosterScores ?? []) if (r.fid === fid && (!best[r.year] || r.pts > best[r.year].pts)) best[r.year] = r;
+  return Object.values(best).sort((a, b) => b.year - a.year);
+}
+
+/** Every pick a franchise made, with what the player scored for it from his draft year on (MFL seasons). */
+export function draftRecord(H, fid) {
+  const lastMfl = Math.max(0, ...(H.rosterScores ?? []).map((r) => r.year));
+  // MFL records a pick that was passed or never made as player 0000; it stays in the list but scores nothing.
+  return H.drafts.filter((d) => d.franchise === fid).map((d) => {
+    const rows = (H.rosterScores ?? []).filter((r) => r.fid === fid && r.pid === d.player.id && r.year >= d.year);
+    return { ...d, scored: d.year <= lastMfl && d.player.id !== "0000", pts: rows.reduce((s, r) => s + r.pts, 0), startPts: rows.reduce((s, r) => s + r.startPts, 0),
+      seasons: rows.length, starts: rows.reduce((s, r) => s + r.starts, 0) };
+  }).sort((a, b) => b.year - a.year || a.round - b.round || a.pick - b.pick);
+}
