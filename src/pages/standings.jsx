@@ -5,6 +5,7 @@ import { ArrowUp, ArrowDown } from "lucide-preact";
 import { league, leagueError, refresh } from "../store.js";
 import { useHashParams } from "../hash.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
+import { seedPreview, bracketAgrees } from "../../derive.js";
 import { Avatar, Shield, TeamLink, Segments, rec, pct, fx } from "../ui/bits.jsx";
 import { Loading, Failed, Module } from "../ui/states.jsx";
 import "./standings.css";
@@ -100,6 +101,45 @@ function Table({ d }) {
   </div>;
 }
 
+/**
+ * The playoff picture: before the playoffs, the bracket as it would be seeded today (bylaws: 1 and 2 on bye, 3 v 6,
+ * 4 v 5, re-seeded after the quarterfinals); once Sleeper has a winners bracket, its games and winners.
+ */
+function PlayoffPicture({ d }) {
+  if (!d.completed) return null;
+  const cut = d.league.settings.playoff_teams ?? 6;
+  const ctx = { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: cut };
+  const mark = (t) => { const m = clinchStatus(t, ctx); return m ? <abbr class={`mark ${m}`} title={MARK[m][1]}>{MARK[m][0]}</abbr> : null; };
+  const seat = (t, seed) => <div class="pp-seat"><span class="pp-seed board-num">{seed}</span><Avatar team={t} size={24} /><span class="pp-name"><TeamLink team={t} /></span>{mark(t)}</div>;
+  // Sleeper fills its winners bracket before the playoffs with its own projected seeds, which don't use the
+  // league's tiebreakers, so it's only shown once the regular season is over.
+  if (d.bracket?.length && d.completed >= d.lastRegular) {
+    const byId = Object.fromEntries(d.teams.map((t) => [t.id, t]));
+    const rounds = [...new Set(d.bracket.filter((g) => g.p == null || g.p === 1).map((g) => g.r))].sort((a, b) => a - b);
+    const check = bracketAgrees(d.bracket, d.teams, cut), names = (ids) => ids.map((id) => byId[id]?.name ?? id).join(", ");
+    return <Module title="Playoffs" meta={`Week ${d.league.settings.playoff_week_start} on`} id="picture">
+      {check.ok ? null : <p class="banner" role="alert">Sleeper's bracket doesn't match the bylaws' seeding. In on Sleeper: {names(check.sleeperIn)}. In by the rules: {names(check.bylawsIn)}.</p>}
+      <div class="pp">{rounds.map((r) => <section key={r}><h3 class="label">{r === rounds.at(-1) ? "Final" : r === rounds.at(-2) ? "Semifinals" : "Quarterfinals"}</h3>
+        {d.bracket.filter((g) => g.r === r && (g.p == null || g.p === 1)).map((g, i) => <div key={i} class="pp-game">
+          {[g.t1, g.t2].map((id, k) => id ? <div key={k} class={`pp-seat${g.w === id ? " won" : ""}`}><span class="pp-seed board-num">{byId[id]?.rank}</span><Avatar team={byId[id]} size={24} /><span class="pp-name"><TeamLink team={byId[id]} /></span></div>
+            : <div key={k} class="pp-seat tbd"><span class="pp-name">To be decided</span></div>)}
+        </div>)}</section>)}</div>
+    </Module>;
+  }
+  const p = seedPreview(d.teams, cut, 2);
+  const byName = Object.fromEntries(d.teams.map((t) => [t.id, t.name])), names = (ids) => ids.map((id) => byName[id] ?? id).join(", ");
+  // Sleeper already carries a projected bracket; when its field differs from the bylaws', the commissioner has to re-seed it.
+  const preview = d.bracket?.length ? bracketAgrees(d.bracket, d.teams, cut) : { ok: true };
+  return <Module title="If the season ended today" meta={`Playoffs start week ${d.league.settings.playoff_week_start}`} id="picture">
+    <div class="pp">
+      <section><h3 class="label">Byes</h3>{p.byes.map((t, i) => <div key={t.id} class="pp-game bye">{seat(t, i + 1)}</div>)}</section>
+      <section><h3 class="label">Quarterfinals</h3>{p.games.map(([a, b]) => <div key={a.id} class="pp-game">{seat(a, a.rank)}{seat(b, b.rank)}</div>)}</section>
+    </div>
+    <p class="note">Seeds from the standings as they are. After the quarterfinals the bracket re-seeds: 1 plays the lowest seed left, 2 the highest.</p>
+    {preview.ok ? null : <p class="banner">Sleeper's own projected bracket has {names(preview.sleeperIn)} in instead of {names(preview.bylawsIn)}. Its bracket needs re-seeding by hand when the regular season ends.</p>}
+  </Module>;
+}
+
 function Tiebreakers({ d }) {
   if (!d.tiebreaks.length) return null;
   const h2h = (t) => `${t.tieRecord}${t.tiePct == null ? "" : ` (${pct(t.tiePct)})`}`;
@@ -139,7 +179,7 @@ export function StandingsPage() {
       <Table d={d} />
       <p class="note">{!d.completed ? "No weeks are final yet. Standings start after week 1. " : ""}{wide ? "" : "Second lines: streak · FAAB, win %, average PF and PA, efficiency, all-play record. "}
         BYE, IN and OUT: clinched a bye, clinched a playoff spot, eliminated (by record alone). Shields: playoff seeds as it stands, filled for a bye.</p>
-      <Tiebreakers d={d} />
+      <div class="below"><PlayoffPicture d={d} /><Tiebreakers d={d} /></div>
     </>}
   </>;
 }

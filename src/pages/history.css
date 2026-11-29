@@ -93,3 +93,6 @@ select:disabled { opacity: .45; }
 .more:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
 .rec-who .team-link { display: inline-flex; align-items: center; min-height: 44px; }
 .title-n { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; } .title-n b { font-size: 18px; color: var(--gold-hi); }
+a.plate-year { color: var(--gold); min-height: 44px; }
+a.plate-year:hover { color: var(--gold-hi); }
+.plate.blank a.plate-year { color: var(--ink-3); }

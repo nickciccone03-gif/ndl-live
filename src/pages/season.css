@@ -1,0 +1,28 @@
+.season-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+.season-year { margin: 0; font: var(--t-score-xl); color: var(--gold-hi); }
+.season-name { margin: var(--s-2) 0 0; font: 600 18px/1.2 var(--f-plate); color: var(--ink-2); }
+.year-nav { display: flex; gap: var(--s-2); }
+.champ-plate { margin-bottom: var(--s-2); }
+
+.htable tr.missed td { height: 28px; padding: 0 !important; border-bottom: 0; position: relative;
+  background: linear-gradient(var(--line-2), var(--line-2)) left 50% / 100% 1px no-repeat; }
+.htable tr.missed span { position: absolute; left: 0; top: 50%; transform: translateY(-50%); padding-right: var(--s-2); background: var(--bg);
+  font: 700 11px/1 var(--f-board); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.htable td.big { font-size: 18px; text-align: right; }
+
+.bracket { display: grid; grid-template-columns: 1fr; gap: var(--s-4); }
+@media (min-width: 900px) { .bracket { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; } }
+.round h3 { margin: 0 0 var(--s-2); color: var(--gold); }
+.bgame { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface-1); margin-bottom: var(--s-2); overflow: hidden; }
+.bgame.final { border-color: var(--gold-lo); }
+.bg-side { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 44px; padding: 0 var(--s-3); color: var(--ink-2); }
+.bg-side + .bg-side { border-top: 1px solid var(--line); }
+.bg-side .team-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/1.2 var(--f-text); }
+.bg-seed { font-size: 14px; color: var(--ink-3); text-align: right; }
+.bg-pts { font-size: 18px; font-weight: 700; }
+.bg-side.won .team-link { color: var(--ink); font-weight: 600; }
+.bg-side.won .bg-pts { color: var(--gold-hi); }
+/* The team link fills its 44px row so the whole row is the target. */
+.bg-side .team-link { display: block; line-height: 44px; }
+.champ-plate .team-link { display: inline-flex; align-items: center; min-height: 44px; }
+.champ-plate .plate-year { display: none; } .champ-plate { grid-template-columns: minmax(0, 1fr); }

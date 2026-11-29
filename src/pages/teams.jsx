@@ -106,7 +106,7 @@ function YearByYear({ H, fid }) {
     <table class="htable"><caption class="sr-only">Season by season</caption><colgroup><col style="width:56px" /><col /><col style="width:18%" /><col style="width:24%" /></colgroup>
       <thead><tr><th class="l" scope="col">Year</th><th class="l" scope="col">Played as</th><th scope="col">Record</th><th scope="col">Finish</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.year}>
-        <td class="l board-num yr">{r.year}</td>
+        <td class="l board-num yr"><Link href={`/season/${r.year}`} class="yr-link">{r.year}</Link></td>
         <td class="l">{two(r.nameThen ?? H.managers[fid].name, `${fx(r.pf, 1)} PF`)}</td>
         <td>{two(rec(r.w, r.l, r.t), pct(r.pct))}</td>
         <td>{r.live ? <span class="s">In progress</span> : <span class="finish">{r.seed ? <Shield filled={r.finish === "champion"} size={12} label={`Seed ${r.seed}`} /> : null}

@@ -1,7 +1,8 @@
 import { Router, Switch, Route } from "wouter-preact";
 import { useHashPath } from "./hash.js";
 import { Shell } from "./ui/shell.jsx";
-import { History, NotFound } from "./pages/placeholders.jsx";
+import { NotFound } from "./pages/notfound.jsx";
+import { SeasonPage } from "./pages/season.jsx";
 import { TeamsIndex, TeamPage } from "./pages/teams.jsx";
 import { RivalsPage, RivalryPage } from "./pages/rivals.jsx";
 import { HistoryPage } from "./pages/history.jsx";
@@ -25,7 +26,7 @@ export function App() {
         <Route path="/rivals/:a/:b" component={RivalryPage} />
         <Route path="/history" component={HistoryPage} />
         <Route path="/history/:sub" component={HistoryPage} />
-        <Route path="/season/:year" component={History} />
+        <Route path="/season/:year" component={SeasonPage} />
         <Route path="/rules" component={RulesPage} />
         <Route path="/rules/:section" component={RulesPage} />
         <Route component={NotFound} />

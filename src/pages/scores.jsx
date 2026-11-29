@@ -1,5 +1,5 @@
 // Scores (DESIGN.md 5.1): the week bar and one scorebug per game; a game's route opens the matchup sheet over it.
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronLeft, ChevronRight } from "lucide-preact";
 import { league, leagueError, ensureWeek, viewOf, refresh } from "../store.js";
@@ -7,6 +7,8 @@ import { Avatar, TugBar, StatusTag, TeamLink, rec, fx } from "../ui/bits.jsx";
 import { Loading, Empty, Failed } from "../ui/states.jsx";
 import { MatchupSheet } from "./matchup.jsx";
 import { weekStatus, leaderOf } from "../live.js";
+import { weekRecap } from "../../derive.js";
+import { Module } from "../ui/states.jsx";
 import "./scores.css";
 
 function WeekBar({ w, current, status, last }) {
@@ -46,6 +48,43 @@ export function Scorebug({ g, w, i, status }) {
   </Link>;
 }
 
+/** A final week's four marks, each linking to its team and its game. */
+function Recap({ d, w }) {
+  const [copied, setCopied] = useState(false);
+  const r = weekRecap(d.matchups);
+  if (!r) return null;
+  const share = async () => {
+    const url = `${location.href.split("#")[0]}#/week/${w}`;
+    try { if (navigator.share) await navigator.share({ url, title: `NDL week ${w}` }); else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } } catch { /* dismissed */ }
+  };
+  const rows = [
+    ["High score", r.high.team, fx(r.high.points), r.high.game],
+    ["Low score", r.low.team, fx(r.low.points), r.low.game],
+    ["Closest game", r.closest?.win.team, r.closest ? `by ${fx(r.closest.margin)}` : "", r.closest?.game],
+    ["Biggest blowout", r.blowout?.win.team, r.blowout ? `by ${fx(r.blowout.margin)}` : "", r.blowout?.game],
+  ].filter(([, t]) => t);
+  return <Module title={`Week ${w} recap`} id="recap">
+    <table class="recap"><caption class="sr-only">Week {w} marks</caption><tbody>{rows.map(([label, team, value, game]) => <tr key={label}>
+      <th scope="row" class="label">{label}</th><td><TeamLink team={team} /></td>
+      <td class="rv"><Link href={`/week/${w}/game/${game}`} class="rv-link board-num">{value}</Link></td></tr>)}</tbody></table>
+    <button type="button" class="more-link share-week" onClick={share}>{copied ? "Link copied" : "Share this week"}</button>
+  </Module>;
+}
+
+/** Who's in and who's out right now, as avatars either side of the cut. */
+function PlayoffLine({ d }) {
+  if (!d.completed) return null;
+  const cut = d.league.settings.playoff_teams ?? 6, ranked = [...d.teams].sort((a, b) => a.rank - b.rank);
+  return <Module title="Playoff line" meta={`Through week ${d.completed}`} id="line">
+    <Link href="/standings" class="line-strip pressable" aria-label={`In: ${ranked.slice(0, cut).map((t) => t.name).join(", ")}. Out: ${ranked.slice(cut).map((t) => t.name).join(", ")}. Open standings`}>
+      <span class="ls-group">{ranked.slice(0, cut).map((t) => <Avatar key={t.id} team={t} size={28} />)}</span>
+      <span class="ls-cut" aria-hidden="true" />
+      <span class="ls-group out">{ranked.slice(cut).map((t) => <Avatar key={t.id} team={t} size={28} />)}</span>
+      <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+    </Link>
+  </Module>;
+}
+
 export function Scores({ params }) {
   const live = league.value;
   const w = params?.w ? Number(params.w) : live?.shown;
@@ -65,6 +104,8 @@ export function Scores({ params }) {
     {d.matchups.length
       ? <div class="bugs">{d.matchups.map((g, i) => <Scorebug key={i} g={g} w={w} i={i} status={status} />)}</div>
       : <Empty title={`No games in week ${w}.`} />}
+    {status === "final" && d.matchups.length ? <Recap d={d} w={w} /> : null}
+    {w === live.shown ? <PlayoffLine d={live} /> : null}
     {params?.m != null ? <MatchupSheet d={d} w={w} m={Number(params.m)} status={status} /> : null}
   </>;
 }

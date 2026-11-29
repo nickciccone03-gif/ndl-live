@@ -55,3 +55,18 @@
 .ties .s { display: block; margin-top: 3px; font: var(--t-sub); color: var(--ink-2); }
 .ties .rule { display: block; color: var(--gold); font-size: 15px; }
 .ties .s b { color: var(--ink); font-weight: 600; }
+
+/* Playoff picture */
+.below { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--s-7); }
+@media (min-width: 1100px) { .below { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .below > .module { margin-top: var(--s-7); } }
+.pp { display: grid; grid-template-columns: 1fr; gap: var(--s-3); }
+.pp h3 { margin: 0 0 var(--s-2); color: var(--gold); }
+.pp-game { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface-1); margin-bottom: var(--s-2); overflow: hidden; }
+.pp-game.bye { border-color: var(--gold-lo); }
+.pp-seat { display: grid; grid-template-columns: 20px 24px minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 48px; padding: 0 var(--s-3); }
+.pp-seat + .pp-seat { border-top: 1px solid var(--line); }
+.pp-seed { font-size: 16px; font-weight: 800; color: var(--ink-2); text-align: right; }
+.pp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 var(--f-text); }
+.pp-seat.won .pp-name { color: var(--gold-hi); }
+.pp-seat.tbd { grid-template-columns: 1fr; color: var(--ink-3); font-style: italic; }
+.pp-name .team-link { display: block; line-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

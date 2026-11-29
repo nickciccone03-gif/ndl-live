@@ -95,3 +95,50 @@ describe("against data/history.json", () => {
     }
   });
 });
+
+describe("season helpers", async () => {
+  const { weekRecap, seedPreview, seasonTable, seasonBracket, seasonMarks } = await import("../derive.js");
+  it("recaps a week", () => {
+    const side = (id, points) => ({ team: { id }, points });
+    const r = weekRecap([[side(1, 120), side(2, 80)], [side(3, 101), side(4, 99)]]);
+    expect([r.high.team.id, r.low.team.id, r.closest.win.team.id, r.blowout.margin]).toEqual([1, 2, 3, 40]);
+  });
+  it("seeds byes for 1 and 2, then 3 v 6 and 4 v 5", () => {
+    const teams = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, rank: i + 1 }));
+    const p = seedPreview(teams);
+    expect([p.byes.map((t) => t.id), p.games.map((g) => g.map((t) => t.id)), p.out.length]).toEqual([[1, 2], [[3, 6], [4, 5]], 2]);
+  });
+  it("orders a season by seed, then win % and points", () => {
+    const t = seasonTable(tiny, 2024);
+    expect(t.seeded.map((r) => r.fid)).toEqual(["A"]);
+    expect(t.rest.map((r) => r.fid)).toEqual(["B"]);
+  });
+  it("groups the bracket by week and marks a season", () => {
+    expect(seasonBracket(tiny, 2024).map((w) => [w.week, w.games.length])).toEqual([[16, 1]]);
+    const m = seasonMarks(tiny, 2024);
+    expect([m.high.pts, m.closest.margin, m.blowout.margin]).toEqual([130, 1, 40]);
+  });
+  it("gives every real season six seeds and six others", () => {
+    const H = historyFromData(JSON.parse(fs.readFileSync(new URL("../data/history.json", import.meta.url), "utf8")));
+    for (const s of H.seasons.filter((x) => x.finishes)) {
+      const t = seasonTable(H, s.year);
+      expect([t.seeded.length, t.rest.length], String(s.year)).toEqual([6, 6]);
+      expect(seasonBracket(H, s.year).flatMap((w) => w.games).length, String(s.year)).toBe(5);
+    }
+  });
+});
+
+describe("bracketAgrees", async () => {
+  const { bracketAgrees } = await import("../derive.js");
+  const teams = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, rank: i + 1 }));
+  // The shape Sleeper served on 2026-11-29: round 1 games, byes as round-2 games with a fixed t1, placement games with p.
+  const bracket = (r1) => [{ r: 1, m: 1, t1: r1[0], t2: r1[1] }, { r: 1, m: 2, t1: r1[2], t2: r1[3] },
+    { r: 2, m: 3, t1: 2, t2: null }, { r: 2, m: 4, t1: 1, t2: null }, { r: 2, m: 5, p: 5, t1: null, t2: null },
+    { r: 3, m: 6, p: 1, t1: null, t2: null, t1_from: { w: 3 }, t2_from: { w: 4 } }];
+  it("agrees when the field is the top six", () => {
+    expect(bracketAgrees(bracket([3, 6, 4, 5]), teams)).toEqual({ ok: true, sleeperIn: [], bylawsIn: [] });
+  });
+  it("names who's in on Sleeper and who's in by the rules when they differ", () => {
+    expect(bracketAgrees(bracket([3, 7, 4, 5]), teams)).toEqual({ ok: false, sleeperIn: [7], bylawsIn: [6] });
+  });
+});

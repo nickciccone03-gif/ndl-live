@@ -73,6 +73,9 @@ export async function loadLeague(leagueId, week) {
   const tiebreaks = Object.values(groups).filter((g) => g.length > 1).map((g) => g.sort((a, b) => a.rank - b.rank))
     .sort((a, b) => a[0].rank - b[0].rank).map((g) => ({ rows: g.map((t, i) => ({ team: t, over: g[i + 1] ? decidedBy(t, g[i + 1]) : null })) }));
 
+  let bracket = [];
+  try { bracket = (await get(`/league/${leagueId}/winners_bracket`)) ?? []; } catch { /* no bracket yet */ }
+
   // Records must agree with Sleeper's own counts, or the page says so instead of showing a wrong table.
   const mismatched = completed ? teams.filter((t) => t.w !== (t.source.wins ?? 0) || t.l !== (t.source.losses ?? 0) || t.t !== (t.source.ties ?? 0)) : [];
 
@@ -82,7 +85,10 @@ export async function loadLeague(leagueId, week) {
     // Every finished week, paired like the shown week (for best lineups, recaps and team weeks).
     // Each roster as Sleeper has it now (for team pages): every player, this week's starters, IR and taxi.
     rosters: Object.fromEntries(rosters.map((r) => [r.roster_id, { players: r.players ?? [], starters: r.starters ?? [], reserve: r.reserve ?? [], taxi: r.taxi ?? [] }])),
-    weeks: Object.fromEntries(weeks.map((w) => [w, pairs(matchups[w], byId)])), draft: await draftRace(teams, byId, picks, league, leagueId), mismatched, tiebreaks };
+    weeks: Object.fromEntries(weeks.map((w) => [w, pairs(matchups[w], byId)])), // Sleeper's bracket before the regular season ends is its own projection, so finalists come from it only after.
+    draft: await draftRace(teams, byId, picks, league, completed >= lastRegular ? bracket : []), mismatched, tiebreaks,
+    // Sleeper's winners bracket ([] before the playoffs): rounds r, teams t1/t2, winner w, placement p (1 = title game).
+    bracket };
 }
 
 /** The first rule in the league order that separates two teams tied on win %, and both sides of it. */
@@ -133,15 +139,12 @@ export async function loadPlayers(ids) {
  * Next season's first round: potential points, lowest first (a tie goes to the worse record, then a coin flip); once the
  * title game is set, its two teams pick 11 and 12.
  */
-async function draftRace(teams, byId, picks, league, leagueId) {
+async function draftRace(teams, byId, picks, league, bracket) {
   const season = String(Number(league.season) + 1);
   let finalists = [], champion = null;
-  try {
-    const bracket = await get(`/league/${leagueId}/winners_bracket`);
-    const final = bracket?.find((m) => m.p === 1);
-    if (final?.t1 && final?.t2) finalists = [final.t1, final.t2];
-    if (final?.w) champion = final.w;
-  } catch { /* no bracket yet */ }
+  const final = bracket?.find((m) => m.p === 1);
+  if (final?.t1 && final?.t2) finalists = [final.t1, final.t2];
+  if (final?.w) champion = final.w;
   const holder = Object.fromEntries(picks.filter((p) => p.season === season && p.round === 1).map((p) => [p.roster_id, p.owner_id]));
   // Equal potential points (to the hundredth) go to the worse regular-season record; still equal is a coin flip.
   const cents = (t) => Math.round(t.pp * 100);

@@ -39,3 +39,20 @@ a.bug:hover { border-color: var(--line-2); background: var(--surface-2); }
   .wk.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
   .wk.future { opacity: .35; background: none; }
 }
+
+/* Week recap */
+.recap { width: 100%; border-collapse: collapse; font: var(--t-cell); }
+.recap th, .recap td { height: 52px; padding: 0 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.recap th { width: 34%; padding-left: 0; }
+.recap .rv { text-align: right; padding-right: 0; }
+.rv-link { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; font-size: 20px; font-weight: 800; color: var(--gold-hi); }
+.share-week { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s-2); color: var(--gold); font: 700 14px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.share-week:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+/* Playoff line */
+.line-strip { display: flex; align-items: center; gap: var(--s-2); min-height: 56px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-object); background: var(--surface-1); color: var(--ink-3); }
+.line-strip:hover { border-color: var(--line-2); }
+.ls-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.ls-group.out { flex: 1; opacity: .55; }
+.ls-cut { align-self: stretch; width: 2px; background: var(--gold); margin: 0 var(--s-1); }
+.recap .rv, .rv-link { white-space: nowrap; }

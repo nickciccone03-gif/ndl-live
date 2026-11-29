@@ -39,11 +39,11 @@ function Trophy({ H }) {
     <Module title="The plates" id="plates">
       <ol class="plates">{H.seasons.map((s) => {
         const seed1 = Object.entries(s.seeds ?? {}).find(([, v]) => v === 1)?.[0];
-        if (!s.champion) return <li key={s.year} class="plate blank"><span class="plate-year">{s.year}</span>
+        if (!s.champion) return <li key={s.year} class="plate blank"><Link href={`/season/${s.year}`} class="plate-year" aria-label={`${s.year} season`}>{s.year}</Link>
           <span class="plate-champ">In progress</span><span class="plate-sub">{s.live && H.live ? `Through week ${H.live.completedWeeks}` : "No champion recorded"}</span></li>;
         const as = asThen(H, s, s.champion);
         return <li key={s.year} class="plate">
-          <span class="plate-year">{s.year}</span>
+          <Link href={`/season/${s.year}`} class="plate-year" aria-label={`${s.year} season`}>{s.year}</Link>
           <span class="plate-champ"><MLink H={H} id={s.champion} />{as ? <span class="plate-as">{as}</span> : null}</span>
           <span class="plate-sub">over <MLink H={H} id={s.runnerUp} /></span>
           <span class="plate-mark" aria-hidden="true"><Shield filled size={14} /></span>

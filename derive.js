@@ -96,3 +96,70 @@ export function teamRecords(H, fid) {
   }
   return out.sort((a, b) => a.rank - b.rank);
 }
+
+/** A week's four marks from its paired games: high and low score, closest game, biggest blowout. */
+export function weekRecap(pairs) {
+  const sides = pairs.flatMap((g, i) => g.map((s) => ({ ...s, game: i, opp: g.find((o) => o !== s) ?? null })));
+  const games = pairs.filter((g) => g.length === 2).map((g, i) => {
+    const [a, b] = g[0].points >= g[1].points ? g : [g[1], g[0]];
+    return { game: i, win: a, lose: b, margin: a.points - b.points };
+  });
+  if (!sides.length) return null;
+  const by = (list, f, dir) => [...list].sort((x, y) => (f(x) - f(y)) * dir)[0] ?? null;
+  return { high: by(sides, (s) => s.points, -1), low: by(sides, (s) => s.points, 1), closest: by(games, (g) => g.margin, 1), blowout: by(games, (g) => g.margin, -1) };
+}
+
+/** The bracket as it would be seeded from current ranks (bylaws: 6 teams, 1 and 2 on bye, 3 v 6 and 4 v 5). */
+export function seedPreview(teams, playoffTeams = 6, byes = 2) {
+  const seeded = [...teams].sort((a, b) => a.rank - b.rank).slice(0, playoffTeams);
+  const field = seeded.slice(byes);
+  const games = [];
+  for (let i = 0; i < field.length / 2; i++) games.push([field[i], field[field.length - 1 - i]]);
+  return { byes: seeded.slice(0, byes), games, out: [...teams].sort((a, b) => a.rank - b.rank).slice(playoffTeams) };
+}
+
+/** A finished season's table: the playoff seeds in seed order, then the rest by win % then points (stated as such). */
+export function seasonTable(H, year) {
+  const s = H.seasons.find((x) => x.year === year);
+  if (!s) return null;
+  const rows = Object.keys(H.managers).map((fid) => {
+    const r = teamSeasons(H, fid).find((x) => x.year === year);
+    return r ? { fid, ...r } : null;
+  }).filter(Boolean);
+  const seeded = rows.filter((r) => r.seed).sort((a, b) => a.seed - b.seed);
+  const rest = rows.filter((r) => !r.seed).sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || b.pf - a.pf);
+  return { seeded, rest };
+}
+
+/** The championship bracket's games for a season, grouped by week in order. */
+export function seasonBracket(H, year) {
+  const games = H.games.playoff.filter((g) => g.year === year);
+  const weeks = [...new Set(games.map((g) => g.week))].sort((a, b) => a - b);
+  return weeks.map((w) => ({ week: w, games: games.filter((g) => g.week === w) }));
+}
+
+/** A season's four marks: high and low score (no empty-lineup zeros), closest game and biggest blowout. */
+export function seasonMarks(H, year) {
+  const all = [...H.games.regular, ...H.games.playoff].filter((g) => g.year === year);
+  if (!all.length) return null;
+  const scores = all.flatMap((g) => [{ ...g, who: g.a, pts: g.ap, opp: g.b, oppPts: g.bp }, { ...g, who: g.b, pts: g.bp, opp: g.a, oppPts: g.ap }]);
+  const margins = all.map((g) => g.ap >= g.bp ? { ...g, win: g.a, lose: g.b, wp: g.ap, lp: g.bp, margin: g.ap - g.bp } : { ...g, win: g.b, lose: g.a, wp: g.bp, lp: g.ap, margin: g.bp - g.ap });
+  const by = (list, k, dir) => [...list].sort((x, y) => (x[k] - y[k]) * dir)[0] ?? null;
+  return { high: by(scores, "pts", -1), low: by(scores.filter((s) => s.pts > 0), "pts", 1), closest: by(margins.filter((m) => m.margin > 0), "margin", 1), blowout: by(margins, "margin", -1) };
+}
+
+/**
+ * Whether Sleeper's winners bracket seats the same teams the bylaws would (the top `playoffTeams` by the league's
+ * standings). Round-1 games plus round-2 teams placed directly (byes, no t1_from/t2_from) are Sleeper's field;
+ * placement games (p set) are ignored.
+ */
+export function bracketAgrees(bracket, teams, playoffTeams = 6) {
+  const main = (bracket ?? []).filter((g) => g.p == null);
+  const sleeper = new Set([
+    ...main.filter((g) => g.r === 1).flatMap((g) => [g.t1, g.t2]),
+    ...main.filter((g) => g.r === 2).flatMap((g) => [g.t1_from ? null : g.t1, g.t2_from ? null : g.t2]),
+  ].filter((id) => id != null));
+  const rules = new Set([...teams].sort((a, b) => a.rank - b.rank).slice(0, playoffTeams).map((t) => t.id));
+  const sleeperIn = [...sleeper].filter((id) => !rules.has(id)), bylawsIn = [...rules].filter((id) => !sleeper.has(id));
+  return { ok: !sleeperIn.length && !bylawsIn.length, sleeperIn, bylawsIn };
+}

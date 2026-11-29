@@ -89,3 +89,4 @@
 .rvv { font-size: 18px; font-weight: 700; color: var(--ink); }
 .more-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s-2); color: var(--gold); font: 700 14px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
 .more-link::after { content: " ›"; white-space: pre; }
+.yr-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
