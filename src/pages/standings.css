@@ -1,7 +1,6 @@
 .subnav { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
 .subnav .meta { font: var(--t-sub); color: var(--ink-2); }
 .banner { margin: 0 0 var(--s-3); padding: var(--s-3) var(--s-4); border-left: 3px solid var(--loss); background: var(--surface-1); color: var(--loss); font: var(--t-cell); }
-.note { margin: var(--s-3) 0 0; font: var(--t-sub); color: var(--ink-2); max-width: 80ch; }
 
 /* The board is hard-edged: no radius on tables. */
 .table-wrap { border-top: 2px solid var(--gold); }

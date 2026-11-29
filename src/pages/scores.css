@@ -28,7 +28,6 @@ a.bug:hover { border-color: var(--line-2); background: var(--surface-2); }
 .bug-result { margin-top: 2px; font: 600 12px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--win); }
 .bug-rule { height: 1px; background: var(--line); }
 
-.link-button { all: unset; cursor: pointer; color: var(--gold); text-decoration: underline; }
 
 @media (min-width: 900px) {
   .week-step .step, .week-step .status-tag { order: 2; }

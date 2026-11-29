@@ -41,8 +41,7 @@ function Screen({ title, phase, children }) {
 }
 
 export const Teams = () => <Screen title="Teams" phase={3}><LiveSummary /></Screen>;
-export const History = () => <Screen title="Trophy room" phase={2}><HistorySummary /></Screen>;
-export const Rules = () => <Screen title="League bylaws" phase={2}><Empty title="The bylaws move here in phase 2" /></Screen>;
+export const History = () => <Screen title="Season" phase={4}><HistorySummary /></Screen>;
 
 export function NotFound() {
   return <>

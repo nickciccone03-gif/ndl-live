@@ -15,6 +15,9 @@ const n = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Numb
 // Sleeper's 2026 league started May 28, 2026; MFL activity after that isn't the league's.
 const SLEEPER_START = Date.UTC(2026, 4, 28) / 1000;
 
+// MFL's team codes where they differ from Sleeper's, so a player reads the same on every page. FA and FA* are free agents.
+const TEAM = { GBP: "GB", KCC: "KC", NEP: "NE", NOS: "NO", SFO: "SF", TBB: "TB", LVR: "LV", JAC: "JAX", SDC: "SD", RAM: "LAR", "FA*": "FA" };
+
 const seasons = [], games = [], drafts = [], trades = [], players = {};
 const player = (year, id, pool) => {
   if (!id) return null;
@@ -22,7 +25,7 @@ const player = (year, id, pool) => {
     const p = pool[id];
     // MFL names are "Last, First"; defenses are "Eagles, Philadelphia".
     const [last, first] = String(p?.name ?? "").split(", ");
-    players[id] = p ? { name: p.position === "Def" ? last : [first, last].filter(Boolean).join(" "), pos: p.position === "Def" ? "DEF" : p.position, team: p.team } : { name: `Player ${id}`, pos: "", team: "" };
+    players[id] = p ? { name: p.position === "Def" ? last : [first, last].filter(Boolean).join(" "), pos: p.position === "Def" ? "DEF" : p.position, team: TEAM[p.team] ?? p.team } : { name: `Player ${id}`, pos: "", team: "" };
   }
   return id;
 };
@@ -54,24 +57,31 @@ for (const [year] of SEASONS) {
 
   if (!lastRegular || year >= 2026) { seasons.push({ year, name: league.name, franchises, offseasonOnly: true }); continue; }
 
-  // The championship bracket (docs: MFL lists consolation brackets beside it), with seeds and the title game.
+  // The championship bracket, read as Dynasty Command's parseMflPlayoffs does (services/api/src/history/playoffs.ts,
+  // ported): of the brackets titled champion or "Playoffs", the largest whose games name real four-digit franchises
+  // (templates list SEED3-style placeholders); a third-place game in the last round is left out.
   const index = list(read(year, "playoffBrackets")?.playoffBrackets?.playoffBracket);
-  const champ = index.filter((b) => /champ/i.test(b.bracketWinnerTitle ?? "") || /^playoffs?$/i.test(String(b.name ?? "").trim()))
-    .sort((x, y) => n(y.teamsInvolved) - n(x.teamsInvolved))[0];
-  const rounds = list(read(year, `playoffBracket_${champ?.id}`)?.playoffBracket?.playoffRound);
-  const seeds = {}, playoffGames = [];
-  rounds.forEach((round, r) => {
-    for (const g of list(round.playoffGame)) {
-      const h = g.home ?? {}, a = g.away ?? {};
-      for (const side of [h, a]) if (side.seed && side.franchise_id) seeds[side.franchise_id] = n(side.seed);
-      if (h.franchise_id && a.franchise_id) playoffGames.push({ round: r + 1, week: n(round.week), teams: [h.franchise_id, a.franchise_id], points: [n(h.points), n(a.points)] });
-    }
-  });
+  const candidates = index.filter((b) => /champ/i.test(b.bracketWinnerTitle ?? "") || /^playoffs?$/i.test(String(b.name ?? "").trim()))
+    .sort((x, y) => n(y.teamsInvolved) - n(x.teamsInvolved));
+  let seeds = {}, playoffGames = [];
+  for (const candidate of candidates) {
+    const s = {}, games = [];
+    list(read(year, `playoffBracket_${candidate.id}`)?.playoffBracket?.playoffRound).forEach((round, r) => {
+      for (const g of list(round.playoffGame)) {
+        const h = g.home ?? {}, a = g.away ?? {};
+        for (const side of [h, a]) if (side.seed && side.franchise_id) s[side.franchise_id] = n(side.seed);
+        games.push({ round: r + 1, week: n(round.week), teams: [String(h.franchise_id ?? ""), String(a.franchise_id ?? "")], points: [n(h.points), n(a.points)] });
+      }
+    });
+    if (games.length && games.every((g) => g.teams.every((id) => /^\d{4}$/.test(id)))) { seeds = s; playoffGames = games; break; }
+  }
+  const winner = (g) => g.points[0] == null || g.points[1] == null || Math.abs(g.points[0] - g.points[1]) < 0.005 ? null : g.points[0] > g.points[1] ? g.teams[0] : g.teams[1];
   const lastRound = Math.max(0, ...playoffGames.map((g) => g.round));
-  const advanced = new Set(playoffGames.filter((g) => g.round === lastRound - 1).map((g) => g.points[0] > g.points[1] ? g.teams[0] : g.teams[1]));
+  const advanced = new Set(playoffGames.filter((g) => g.round === lastRound - 1).map(winner).filter(Boolean));
   const finals = playoffGames.filter((g) => g.round === lastRound);
-  const title = finals.length === 1 ? finals[0] : finals.find((g) => g.teams.every((id) => advanced.has(id)));
-  const won = title && title.points[0] !== title.points[1] ? (title.points[0] > title.points[1] ? 0 : 1) : null;
+  const title = finals.length === 1 ? finals[0] : finals.filter((g) => g.teams.every((id) => advanced.has(id))).length === 1 ? finals.find((g) => g.teams.every((id) => advanced.has(id))) : null;
+  if (title && finals.length > 1) playoffGames = playoffGames.filter((g) => g.round !== lastRound || g === title);
+  const won = title && winner(title) ? title.teams.indexOf(winner(title)) : null;
   // A season counts only once every regular-season week and a decided title game are saved; a pull still in
   // progress would otherwise land a few weeks as a whole season.
   const missing = Array.from({ length: lastRegular }, (_, i) => i + 1).filter((w) => !read(year, `weeklyResults_${w}`));
@@ -89,8 +99,12 @@ for (const [year] of SEASONS) {
 
   for (const g of playoffGames) games.push([year, g.week, g.teams[0], g.points[0], null, g.teams[1], g.points[1], null, g === title ? "F" : "P"]);
 
-  seasons.push({ year, name: league.name, franchises, lastRegular, seeds,
-    champion: won === null ? null : title.teams[won], runnerUp: won === null ? null : title.teams[1 - won] });
+  // Finishes: champion, runner-up, the teams the title-game teams beat in the round before, other playoff teams, the rest.
+  const champion = title.teams[won], runnerUp = title.teams[1 - won];
+  const semis = new Set(playoffGames.filter((g) => g.round === lastRound - 1).flatMap((g) => g.teams.filter((id) => id !== winner(g))));
+  const finishes = Object.fromEntries(Object.keys(franchises).map((id) => [id, id === champion ? "champion" : id === runnerUp ? "runnerUp"
+    : semis.has(id) ? "semifinal" : id in seeds ? "playoffs" : "missed"]));
+  seasons.push({ year, name: league.name, franchises, lastRegular, seeds, champion, runnerUp, finishes });
   console.log(year, league.name, `${games.filter((g) => g[0] === year).length} games`, "champion", franchises[seasons.at(-1).champion]);
 }
 

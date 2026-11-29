@@ -129,8 +129,34 @@ function build(h, live) {
   // dir -1: largest first; 1: smallest first.
   const top = (rows, key, dir = -1, k = 10) => [...rows].sort((a, b) => (a[key] - b[key]) * dir).slice(0, k);
   const done = seasonRows.filter((r) => !r.live);
+
+  // Records ported from Dynasty Command's buildLeagueRecords (services/api/src/history/league-records.ts):
+  // streaks, last-place finishes, title-game scores, and low scores that leave out empty-lineup zeros.
+  const streaks = Object.keys(managers).map((id) => {
+    const mine = regular.filter((g) => g.a === id || g.b === id).sort((x, y) => x.year - y.year || x.week - y.week)
+      .map((g) => ({ year: g.year, week: g.week, res: g.a === id ? (g.ap > g.bp ? "W" : g.ap < g.bp ? "L" : "T") : (g.bp > g.ap ? "W" : g.bp < g.ap ? "L" : "T") }));
+    const best = { W: { length: 0, from: null, to: null }, L: { length: 0, from: null, to: null } };
+    let run = 0, kind = null, start = null;
+    for (const g of mine) {
+      if (g.res === kind) run++; else { kind = g.res === "T" ? null : g.res; run = kind ? 1 : 0; start = g; }
+      if (kind && run > best[kind].length) best[kind] = { length: run, from: start, to: g };
+    }
+    return { who: id, win: best.W, loss: best.L };
+  });
+  // A finished season's last place: the playoff seeds first, the rest by win % then points (the order Season pages use).
+  const lastPlace = {};
+  for (const s of seasons.filter((x) => !x.live && x.finishes)) {
+    const rows = seasonRows.filter((r) => r.year === s.year && !(r.who in (s.seeds ?? {}))).sort((a, b) => a.pct - b.pct || a.pf - b.pf);
+    if (rows[0]) (lastPlace[rows[0].who] ??= []).push(s.year);
+  }
+  const titleScores = scores.filter((g) => g.kind === "F");
+  const emptyZeros = scores.filter((g) => g.kind === "R" && g.pts === 0).length;
   const records = {
-    high: top(scores, "pts"), low: top(scores, "pts", 1),
+    high: top(scores, "pts"), low: top(scores.filter((g) => g.pts > 0), "pts", 1), emptyZeros,
+    winStreak: streaks.filter((s) => s.win.length).sort((a, b) => b.win.length - a.win.length).slice(0, 10).map((s) => ({ who: s.who, ...s.win })),
+    lossStreak: streaks.filter((s) => s.loss.length).sort((a, b) => b.loss.length - a.loss.length).slice(0, 10).map((s) => ({ who: s.who, ...s.loss })),
+    titleGame: top(titleScores, "pts"),
+    lastPlace: Object.entries(lastPlace).map(([who, years]) => ({ who, count: years.length, years })).sort((a, b) => b.count - a.count || Math.max(...b.years) - Math.max(...a.years)),
     blowout: top(margins, "margin"), close: top(margins.filter((g) => g.margin > 0), "margin", 1),
     seasonPf: top(done, "pf"), seasonLowPf: top(done, "pf", 1),
     bestSeason: [...done].sort((a, b) => b.pct - a.pct || b.pf - a.pf).slice(0, 10),
@@ -139,5 +165,6 @@ function build(h, live) {
 
   const drafts = h.drafts.map((d) => ({ ...d, player: h.players[d.player] ?? { name: d.player, pos: "" } }));
   return { managers, list, seasons: [...seasons].sort((a, b) => b.year - a.year), records, drafts, trades, players: h.players,
-    built: h.built, live: live ? { year: live.year, completedWeeks: live.completedWeeks } : null, regularGames: regular.length, playoffGames: playoff.length };
+    built: h.built, live: live ? { year: live.year, completedWeeks: live.completedWeeks } : null, regularGames: regular.length, playoffGames: playoff.length,
+    games: { regular, playoff }, liveError: !live };
 }

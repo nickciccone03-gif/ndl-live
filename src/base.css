@@ -73,3 +73,7 @@ button { font: inherit; color: inherit; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s-4);
   border-radius: var(--r-control); background: var(--gold); color: var(--gold-ink); font: 700 15px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
 .button:hover { background: var(--gold-hi); }
+
+/* Shared by every page. */
+.note { margin: var(--s-3) 0 0; font: var(--t-sub); color: var(--ink-2); max-width: 80ch; }
+.link-button { all: unset; cursor: pointer; color: var(--gold); text-decoration: underline; }
