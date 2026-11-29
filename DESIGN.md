@@ -11,6 +11,13 @@ These override anything below that says otherwise.
 - **Draft tie rule: added.** `draftRace` in `standings.js` now breaks equal potential points (to the hundredth) by the worse regular-season record, then marks a coin flip (`rows[].coinFlip`). Risk 6 below is closed.
 - **Build on branch `redesign`; nothing is pushed or deployed** until the owner says so (a push to `main` is a GitHub Pages deploy).
 
+### Resolved during Phase 0
+
+- **Phase 0 is done** (commit after `4483a52` on `redesign`): Vite 8 + Preact 11 shell, tokens, fonts, store with polling, redirects, `npm run gate`.
+- **Q3 (standings order):** the "Kproper69 first" expectation was a week-7 snapshot. The rules are fine; through week 11 nciccone03 leads at 9-2.
+- **Q5 (2015 draft):** MFL's 2015 export has 300 startup slots with no players recorded, so the startup draft isn't recorded anywhere. Draft history starts in 2016.
+- **Risk 4 (ESPN):** ESPN's scoreboard refuses headless Chromium (CORS error, even with a normal user agent) but answers a real browser on localhost (16 games, week 12). The gate treats ESPN as a warning, so every Phase 5 feature built on it must be checked in the app's browser pane, not only by the gate. Sleeper projections answer headless Chromium.
+
 Numbers quoted below come from `node check.mjs` and `node scripts/check-history.mjs` run that day (through week 11, week 12 in progress; `data/history.json` holding 2015–2018 only).
 
 ---

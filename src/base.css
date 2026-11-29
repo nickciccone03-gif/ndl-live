@@ -1,0 +1,75 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; color-scheme: dark; scrollbar-color: var(--line-2) var(--bg); }
+body {
+  margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+  font: var(--t-body); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  accent-color: var(--gold); caret-color: var(--gold);
+}
+/* A faint grain so large black areas don't band on OLED screens. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection { background: var(--gold); color: var(--gold-ink); }
+:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+a { color: var(--gold); text-decoration: none; }
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Shell */
+.shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.page {
+  flex: 1; width: 100%; max-width: var(--max); margin: 0 auto;
+  padding: var(--s-5) var(--gutter) calc(var(--tabbar) + env(safe-area-inset-bottom) + var(--s-6));
+}
+@media (min-width: 900px) { .page { padding-bottom: var(--s-8); } }
+
+.title { margin: 0 0 var(--s-5); font: var(--t-title); color: var(--ink); text-wrap: balance; }
+
+/* A module is a heading, a yard-line rule, then content on the page background. */
+.module { margin-top: var(--s-6); }
+.module:first-of-type { margin-top: 0; }
+@media (min-width: 900px) { .module { margin-top: var(--s-7); } }
+.module-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.module-head h2 { margin: 0; font: var(--t-h2); }
+.module-head .meta { font: var(--t-sub); color: var(--ink-2); }
+.yard { height: 7px; margin-bottom: var(--s-3);
+  background:
+    linear-gradient(var(--line-2), var(--line-2)) left bottom / 100% 1px no-repeat,
+    linear-gradient(to right, var(--line-2) 1px, transparent 1px) left bottom / 10% 6px repeat-x,
+    linear-gradient(var(--line-2), var(--line-2)) 50% 100% / 1px 7px no-repeat; }
+
+.label { font: var(--t-label); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.board-num { font-family: var(--f-board); letter-spacing: 0; }
+
+/* States */
+.state { padding: var(--s-6) 0; color: var(--ink-2); }
+.state h3 { margin: 0 0 var(--s-2); font: var(--t-h2); color: var(--ink); }
+.state p { margin: 0; max-width: 60ch; }
+.state.error h3 { color: var(--loss); }
+.skeleton { height: 14px; border-radius: 3px; background: var(--surface-2); margin: var(--s-3) 0; }
+.skeleton.wide { width: 70%; } .skeleton.mid { width: 45%; } .skeleton.short { width: 25%; }
+
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: var(--live); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* Tap feedback on anything pressable. */
+.pressable { transition: transform 80ms; }
+.pressable:active { transform: scale(.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Label/value facts in a grid. */
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-5); margin: 0; }
+@media (min-width: 768px) { .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.facts div { min-width: 0; }
+.facts dt { margin-bottom: var(--s-2); }
+.facts dd { margin: 0; font: var(--t-cell); font-size: 18px; overflow-wrap: anywhere; }
+.facts dd.board-num { font: 800 28px/1 var(--f-board); }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s-4);
+  border-radius: var(--r-control); background: var(--gold); color: var(--gold-ink); font: 700 15px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.button:hover { background: var(--gold-hi); }

@@ -1,13 +1,30 @@
 # NDL Central
 
-Live scoreboard for The NDL: this week's matchups (tap one for both lineups), standings with the league's tiebreakers, and the next rookie draft's order race.
+The league site for The NDL: live scores and matchups, standings with the league's tiebreakers, the draft race, eleven years of history from MyFantasyLeague, and the bylaws. The redesign plan ("Night Game") is in [DESIGN.md](DESIGN.md).
 
-It's a static page. Everything comes from the public [Sleeper API](https://docs.sleeper.com/) in the visitor's browser and refreshes every minute; there's no server, key or build step.
+It's a static site. Live data comes from the public [Sleeper API](https://docs.sleeper.com/) in each visitor's browser; history comes from MFL through the scripts below into `data/history.json`. There's no server and no key.
 
-- `index.html`: the page
-- `standings.js`: Sleeper loading, standings, tiebreaks and the draft race (no DOM)
-- `check.mjs`: `node check.mjs [leagueId]` prints the same numbers from live data
+## Commands
 
-Another Sleeper league: add `?league=<id>` to the URL.
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run build          # writes the whole site to dist/
+npm run preview        # serves dist/ at http://localhost:4173
+npm run check          # prints the live standings and history numbers (node check.mjs, scripts/check-history.mjs)
+npm run gate           # builds, then checks every route at 320/393/768/1280: no sideways scroll, 44px taps, no errors; screenshots to .screens/
+npm run pull:mfl       # saves MFL exports to .cache/mfl (slow: MFL rate-limits)
+npm run build:history  # rebuilds data/history.json from .cache/mfl
+```
 
-Standings rules: win %, then record among the tied teams, then points scored, then all-play win %. Draft order: potential points, lowest first; the runner-up picks 11th and the champion 12th.
+**Publishing:** the site is `dist/` after `npm run build`. It uses relative paths and hash routes (`#/standings`), so it works at a domain root or under a subpath with no rewrite rules. Nothing is deployed until the owner says so; the `main` branch is what GitHub Pages serves today.
+
+## Layout
+
+- `index.html`, `src/`: the app (Vite + Preact). `src/store.js` holds the live league (polled every minute and when the tab comes back) and history (loaded once).
+- `standings.js`: Sleeper loading, standings and tiebreaks, the draft race, matchup pairing, player names. No DOM, so `check.mjs` runs it in node.
+- `history.js`: league history from `data/history.json` plus the live Sleeper season. No DOM.
+- `data/managers.json`: each MFL franchise's Sleeper roster today.
+- `public/`: the logo and redirects from the old `history.html` and `bylaws.html` links.
+
+Another Sleeper league: add `?league=<id>` before the `#`. History is only kept for The NDL.

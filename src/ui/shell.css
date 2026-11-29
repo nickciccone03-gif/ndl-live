@@ -1,0 +1,34 @@
+.topbar { position: sticky; top: 0; z-index: 20; background: rgba(7, 6, 5, .92); border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding-top: env(safe-area-inset-top); }
+.topbar-in { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); height: 56px; display: flex; align-items: center; gap: var(--s-4); }
+.brand { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; color: var(--ink); }
+.brand img { width: 32px; height: 32px; border-radius: 6px; }
+.brand-name { font: 700 19px/1 var(--f-plate); letter-spacing: .01em; }
+.stamp { margin-left: auto; font: var(--t-sub); color: var(--ink-2); white-space: nowrap; }
+.stamp.stale { color: var(--loss); }
+
+.topnav { display: none; }
+
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--tabbar) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface-1); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, .8); }
+.tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; color: var(--ink-2); }
+.tab-icon { position: relative; display: grid; place-items: center; }
+.tab-icon .live-dot { position: absolute; top: -2px; right: -6px; }
+.tab-label { font: 600 12px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; }
+.tab[aria-current="page"] { color: var(--gold); }
+.tab[aria-current="page"]::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--gold); }
+
+@media (min-width: 900px) {
+  .tabbar { display: none; }
+  .topbar-in { height: 64px; }
+  .brand img { width: 40px; height: 40px; }
+  .brand-name { font-size: 22px; }
+  .topnav { display: flex; gap: var(--s-1); margin: 0 auto; }
+  .topnav a { position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s-3); color: var(--ink-2);
+    font: 700 16px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+  .topnav a:hover { color: var(--ink); }
+  .topnav a[aria-current="page"] { color: var(--gold); }
+  .topnav a[aria-current="page"]::after { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); bottom: 6px; height: 2px; background: var(--gold); }
+  .stamp { margin-left: 0; }
+}
