@@ -11,6 +11,7 @@ npm install
 npm run dev            # http://localhost:5173
 npm run build          # writes the whole site to dist/
 npm run preview        # serves dist/ at http://localhost:4173
+npm test               # vitest: derive.js cases and real-data cross-checks
 npm run check          # prints the live standings and history numbers (node check.mjs, scripts/check-history.mjs)
 npm run gate           # builds, then checks every route at 320/393/768/1280: no sideways scroll, 44px taps, no errors; screenshots to .screens/
 npm run pull:mfl       # saves MFL exports to .cache/mfl (slow: MFL rate-limits)

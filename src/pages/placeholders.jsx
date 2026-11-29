@@ -40,7 +40,6 @@ function Screen({ title, phase, children }) {
   </>;
 }
 
-export const Teams = () => <Screen title="Teams" phase={3}><LiveSummary /></Screen>;
 export const History = () => <Screen title="Season" phase={4}><HistorySummary /></Screen>;
 
 export function NotFound() {

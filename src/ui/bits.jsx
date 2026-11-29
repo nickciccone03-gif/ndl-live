@@ -7,6 +7,9 @@ import "./bits.css";
 // MFL franchise id for each Sleeper roster, so any team name can link to its team page.
 const FRANCHISE_OF = Object.fromEntries(Object.entries(managers).map(([fid, m]) => [m.sleeperRoster, fid]));
 export const franchiseOf = (rosterId) => LEAGUE === NDL_LEAGUE ? FRANCHISE_OF[rosterId] ?? null : null;
+/** The Sleeper roster a franchise plays as today (null outside The NDL). */
+export const rosterOf = (fid) => LEAGUE === NDL_LEAGUE ? managers[fid]?.sleeperRoster ?? null : null;
+export const FRANCHISES = Object.keys(managers);
 
 export function TeamLink({ team, children, class: cls = "" }) {
   const fid = franchiseOf(team?.id);

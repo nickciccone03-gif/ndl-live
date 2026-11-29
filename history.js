@@ -55,6 +55,9 @@ async function sleeperSeason(leagueId, h) {
   return { year, owners, games, trades, lastRegular, completedWeeks: weeks.length, champion, runnerUp, finished: !!final?.w };
 }
 
+/** History from data/history.json alone, without the live Sleeper season (for tests and offline checks). */
+export const historyFromData = (h) => build(h, null);
+
 function build(h, live) {
   const seasons = h.seasons.filter((s) => !s.offseasonOnly);
   const games = [...h.games, ...(live?.games ?? [])];

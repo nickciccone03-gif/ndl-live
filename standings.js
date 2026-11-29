@@ -80,6 +80,8 @@ export async function loadLeague(leagueId, week) {
     slots: (league.roster_positions ?? []).filter((p) => p !== "BN" && p !== "IR" && p !== "TAXI"), lastRegular, current, shown, inProgress: shown > scored,
     matchups: pairs(matchups[shown], byId),
     // Every finished week, paired like the shown week (for best lineups, recaps and team weeks).
+    // Each roster as Sleeper has it now (for team pages): every player, this week's starters, IR and taxi.
+    rosters: Object.fromEntries(rosters.map((r) => [r.roster_id, { players: r.players ?? [], starters: r.starters ?? [], reserve: r.reserve ?? [], taxi: r.taxi ?? [] }])),
     weeks: Object.fromEntries(weeks.map((w) => [w, pairs(matchups[w], byId)])), draft: await draftRace(teams, byId, picks, league, leagueId), mismatched, tiebreaks };
 }
 
