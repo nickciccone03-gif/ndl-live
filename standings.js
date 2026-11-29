@@ -124,7 +124,10 @@ export async function loadPlayers(ids) {
   return map;
 }
 
-/** Next season's first round: potential points, lowest first; once the title game is set, its two teams pick 11 and 12. */
+/**
+ * Next season's first round: potential points, lowest first (a tie goes to the worse record, then a coin flip); once the
+ * title game is set, its two teams pick 11 and 12.
+ */
 async function draftRace(teams, byId, picks, league, leagueId) {
   const season = String(Number(league.season) + 1);
   let finalists = [], champion = null;
@@ -135,8 +138,11 @@ async function draftRace(teams, byId, picks, league, leagueId) {
     if (final?.w) champion = final.w;
   } catch { /* no bracket yet */ }
   const holder = Object.fromEntries(picks.filter((p) => p.season === season && p.round === 1).map((p) => [p.roster_id, p.owner_id]));
-  const field = teams.filter((t) => !finalists.includes(t.id)).sort((a, b) => a.pp - b.pp);
+  // Equal potential points (to the hundredth) go to the worse regular-season record; still equal is a coin flip.
+  const cents = (t) => Math.round(t.pp * 100);
+  const field = teams.filter((t) => !finalists.includes(t.id)).sort((a, b) => cents(a) - cents(b) || (a.pct ?? 0) - (b.pct ?? 0));
+  const coinFlip = (t) => field.some((o) => o !== t && cents(o) === cents(t) && (o.pct ?? 0) === (t.pct ?? 0));
   const last = finalists.length ? (champion ? [finalists.find((id) => id !== champion), champion] : finalists).map((id) => byId[id]) : [];
   return { season, finalistsSet: finalists.length === 2, decided: !!champion,
-    rows: [...field, ...last].map((t, i) => ({ pick: i + 1, team: t, holder: byId[holder[t.id] ?? t.id], finalist: finalists.includes(t.id) })) };
+    rows: [...field, ...last].map((t, i) => ({ pick: i + 1, team: t, holder: byId[holder[t.id] ?? t.id], finalist: finalists.includes(t.id), coinFlip: !finalists.includes(t.id) && coinFlip(t) })) };
 }

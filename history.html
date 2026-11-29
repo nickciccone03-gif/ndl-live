@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>NDL Central · History</title>
+<link rel="icon" href="logo.webp" type="image/webp">
+<link rel="apple-touch-icon" href="logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  main { max-width: 900px; }
+  .toc { position: sticky; top: 0; z-index: 5; margin: 0 -16px 16px; padding: 8px 16px; background: rgba(5, 5, 5, .92);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a { flex: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); text-decoration: none;
+    font: 600 14px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; }
+  .toc a:hover, .toc a.on { color: #000; background: var(--accent); border-color: var(--accent); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: fixed; }
+  th, td { padding: 0 6px; height: 48px; text-align: right; border-bottom: 1px solid var(--line); overflow: hidden; }
+  th:first-child, td:first-child { padding-left: 14px; }
+  th:last-child, td:last-child { padding-right: 14px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { font: 700 13px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--panel-2); }
+  th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; }
+  th button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  th[aria-sort] button { color: var(--text); }
+  th .arrow { font-size: 9px; width: 8px; }
+  .l { text-align: left; }
+  .v, .s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+  .s { color: var(--muted); font-size: 11px; }
+  .v.name { font-weight: 600; }
+  .gold { color: var(--accent-hi); font-weight: 700; }
+  .muted { color: var(--muted); }
+  .rk { color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--accent); color: #000; font: 700 11px/1 var(--display); letter-spacing: .06em; }
+  .pill.dim { background: var(--line); color: var(--muted); }
+  .W { color: var(--win); } .L { color: var(--loss); }
+  .loading { padding: 24px 14px; color: var(--muted); }
+  .error { padding: 16px 14px; color: var(--loss); }
+
+  .controls { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  select { appearance: none; -webkit-appearance: none; min-height: 40px; padding: 0 34px 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23d4ad4f' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
+    color: var(--text); font: 600 14px var(--font); max-width: 100%; }
+  select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { all: unset; flex: none; cursor: pointer; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted);
+    font: 600 13px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #000; }
+  .chips button:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 1px; }
+
+  tr.open td { background: var(--panel-2); }
+  tr.tap { cursor: pointer; }
+  tr.tap:hover td { background: var(--panel-2); }
+  .partners td { height: auto; padding: 4px 14px 12px; background: var(--panel-2); }
+  .partners ul { list-style: none; margin: 0; padding: 0; }
+  .partners li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 22px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; text-align: left; }
+  .partners .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .partners .bar i { display: block; height: 100%; background: var(--accent); }
+  .partners b { text-align: right; color: var(--accent-hi); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><img src="logo.webp" alt="The NDL Fantasy Football League" width="56" height="56"><h1>NDL Central</h1></div>
+  </header>
+  <nav class="tabs" aria-label="Pages"><a href="./">Scoreboard</a><a href="history.html" aria-current="page">History</a><a href="bylaws.html">Bylaws</a></nav>
+  <nav class="toc" aria-label="Sections" id="toc"></nav>
+
+  <section id="champions" aria-labelledby="h-champs">
+    <div class="head"><h2 id="h-champs">Champions</h2></div>
+    <div id="champs"><div class="loading">Loading…</div></div>
+    <p class="note">Names are each franchise's Sleeper team today. Under the #1 seed: the name it played under that year, when different.</p>
+  </section>
+
+  <section id="all-time" aria-labelledby="h-alltime">
+    <div class="head"><h2 id="h-alltime">All-Time Standings</h2><span class="updated" id="alltime-basis"></span></div>
+    <div id="alltime"><div class="loading">Loading…</div></div>
+    <p class="note">Record, points and averages are regular season. PO: playoff trips (byes below). Fin: title games reached (playoff record below).</p>
+  </section>
+
+  <section id="head-to-head" aria-labelledby="h-h2h">
+    <div class="head"><h2 id="h-h2h">Head-to-Head</h2></div>
+    <div class="controls"><label class="sr-only" for="h2h-pick">Manager</label><select id="h2h-pick"></select></div>
+    <div id="h2h"><div class="loading">Loading…</div></div>
+    <p class="note">Every game, regular season and championship bracket. Playoff record shown on the second line.</p>
+  </section>
+
+  <section id="records" aria-labelledby="h-records">
+    <div class="head"><h2 id="h-records">Record Book</h2></div>
+    <div class="chips" id="record-pick" role="group" aria-label="Record"></div>
+    <div id="record"><div class="loading">Loading…</div></div>
+    <p class="note" id="record-note"></p>
+  </section>
+
+  <section id="trades" aria-labelledby="h-trades">
+    <div class="head"><h2 id="h-trades">Trades</h2><span class="updated" id="trades-basis"></span></div>
+    <div id="tradelist"><div class="loading">Loading…</div></div>
+    <p class="note">Tap a manager for trade partners. Picks and players count each one sent or received.</p>
+  </section>
+
+  <section id="drafts" aria-labelledby="h-drafts">
+    <div class="head"><h2 id="h-drafts">Draft History</h2></div>
+    <div class="controls"><label class="sr-only" for="draft-pick">Season</label><select id="draft-pick"></select>
+      <label class="sr-only" for="draft-team">Team</label><select id="draft-team"></select></div>
+    <div id="draftlist"><div class="loading">Loading…</div></div>
+    <p class="note">Rookie drafts from 2016. MFL has no picks recorded for the 2015 startup draft, and Sleeper's 2026 draft only set up rosters for the move.</p>
+  </section>
+</main>
+<script type="module">
+  import { loadHistory } from "./history.js";
+
+  const LEAGUE = new URLSearchParams(location.search).get("league") || "1359577686959222784";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const fx = (n, d = 1) => n == null ? "—" : n.toFixed(d);
+  const pct = (n) => n == null ? "—" : n.toFixed(3).replace(/^0/, "");
+  const rec = (w, l, t) => `${w}-${l}${t ? `-${t}` : ""}`;
+  const two = (v, s, cls = "") => `<span class="v ${cls}">${v}</span><span class="s">${s}</span>`;
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
+
+  let H = null;
+  const name = (id) => H.managers[id]?.name ?? id;
+  const playedAs = (s, id) => {
+    const then = s.franchises?.[id];
+    return then && then.replace(/[’']/g, "'").toLowerCase() !== name(id).replace(/[’']/g, "'").toLowerCase().trim() ? `as ${esc(then)}` : `@${esc(H.managers[id]?.username)}`;
+  };
+
+  function sortable(el, cols, rows, state, key) {
+    const col = cols.find((c) => c.key === state.key) ?? cols[0];
+    const sorted = [...rows].sort((a, b) => {
+      const x = col.value(a) ?? -Infinity, y = col.value(b) ?? -Infinity;
+      return (x < y ? -1 : x > y ? 1 : 0) * state.dir || (b.titles - a.titles) || ((b.pct ?? 0) - (a.pct ?? 0));
+    });
+    el.innerHTML = `<table><colgroup>${cols.map((c) => `<col style="width:${c.w}">`).join("")}</colgroup><thead><tr>${cols.map((c) => {
+      const on = c.key === col.key;
+      return `<th class="${c.cls ?? ""}"${on ? ` aria-sort="${state.dir === 1 ? "ascending" : "descending"}"` : ""}><button type="button" data-key="${c.key}">${c.label}<span class="arrow">${on ? (state.dir === 1 ? "▲" : "▼") : ""}</span></button></th>`;
+    }).join("")}</tr></thead><tbody>${sorted.map((r, i) => `<tr>${cols.map((c) => `<td class="${c.cls ?? ""}">${c.cell(r, i)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    el.onclick = (e) => {
+      const b = e.target.closest("button[data-key]"); if (!b) return;
+      const c = cols.find((x) => x.key === b.dataset.key);
+      Object.assign(state, state.key === c.key ? { dir: -state.dir } : { key: c.key, dir: c.dir ?? -1 });
+      sortable(el, cols, rows, state, key);
+    };
+  }
+
+  function renderChamps() {
+    $("champs").innerHTML = `<table><colgroup><col style="width:58px"><col><col style="width:36%"></colgroup>
+      <thead><tr><th class="l">Year</th><th class="l">Champion</th><th class="l">#1 Seed</th></tr></thead><tbody>${H.seasons.map((s) => {
+      const seed1 = Object.entries(s.seeds ?? {}).find(([, v]) => v === 1)?.[0];
+      const champ = s.champion ? two(`🏆 ${esc(name(s.champion))}`, `over ${esc(name(s.runnerUp))}`, "name")
+        : s.live ? `<span class="pill dim">IN PROGRESS</span>` : "—";
+      return `<tr><td class="l gold">${s.year}</td><td class="l" title="${s.champion ? esc(`${s.franchises?.[s.champion] ?? ""} over ${s.franchises?.[s.runnerUp] ?? ""}`) : ""}">${champ}</td>
+        <td class="l">${seed1 ? two(esc(name(seed1)), playedAs(s, seed1)) : s.live ? "" : "—"}</td></tr>`;
+    }).join("")}</tbody></table>`;
+  }
+
+  const allState = { key: "titles", dir: -1 };
+  function renderAllTime() {
+    const first = Math.min(...H.seasons.map((s) => s.year));
+    $("alltime-basis").textContent = `${first}–${H.live?.year ?? ""}${H.live ? ` (thru wk ${H.live.completedWeeks})` : ""}`;
+    sortable($("alltime"), [
+      { key: "name", label: "Manager", cls: "l", w: "32%", dir: 1, value: (t) => t.name.toLowerCase(), cell: (t) => two(esc(t.name), `${t.seasons} seasons`, "name") },
+      { key: "pct", label: "Rec", w: "16%", value: (t) => t.pct, cell: (t) => two(rec(t.w, t.l, t.t), pct(t.pct)) },
+      { key: "pf", label: "PF", w: "14%", value: (t) => t.pf, cell: (t) => two(fx(t.pf, 0), fx(t.avgPf)) },
+      { key: "playoffs", label: "PO", w: "14%", value: (t) => t.playoffs, cell: (t) => two(t.playoffs, `${t.byes} bye${t.byes === 1 ? "" : "s"}`) },
+      { key: "finals", label: "Fin", w: "11%", value: (t) => t.finals, cell: (t) => two(t.finals, `${t.pw}-${t.pl}`) },
+      { key: "titles", label: "🏆", w: "12%", value: (t) => t.titles, cell: (t) => `<span class="${t.titles ? "gold" : "muted"}" style="font:700 20px/1 var(--display)">${t.titles}</span>` },
+    ], H.list, allState);
+  }
+
+  function renderH2H() {
+    const sel = $("h2h-pick");
+    if (!sel.options.length) {
+      sel.innerHTML = [...H.list].sort((a, b) => a.name.localeCompare(b.name)).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+      const saved = store.get("ndl-h2h"); if (saved && H.managers[saved]) sel.value = saved;
+      sel.onchange = () => { store.set("ndl-h2h", sel.value); renderH2H(); };
+    }
+    const me = H.managers[sel.value];
+    const rows = Object.entries(me.h2h).map(([id, h]) => ({ id, ...h, pct: (h.w + h.t / 2) / (h.w + h.l + h.t) })).sort((a, b) => b.pct - a.pct || b.games - a.games);
+    $("h2h").innerHTML = `<table><colgroup><col style="width:40%"><col><col style="width:30%"></colgroup>
+      <thead><tr><th class="l">Opponent</th><th>Record</th><th>Avg Score</th></tr></thead><tbody>${rows.map((r) => `<tr>
+      <td class="l">${two(esc(name(r.id)), `@${esc(H.managers[r.id]?.username)}`, "name")}</td>
+      <td>${two(`<span class="${r.w > r.l ? "W" : r.l > r.w ? "L" : ""}">${rec(r.w, r.l, r.t)}</span>`, `${pct(r.pct)}${r.pw + r.pl ? ` · PO ${r.pw}-${r.pl}` : ""}`)}</td>
+      <td>${two(fx(r.pf / r.games), `vs ${fx(r.pa / r.games)}`)}</td></tr>`).join("")}</tbody></table>`;
+  }
+
+  const RECORDS = [
+    ["high", "High score", "game"], ["low", "Low score", "game"], ["blowout", "Blowouts", "margin"], ["close", "Closest", "margin"],
+    ["seasonPf", "Most PF", "season"], ["seasonLowPf", "Fewest PF", "season"], ["bestSeason", "Best season", "record"], ["worstSeason", "Worst season", "record"],
+  ];
+  let recordKey = store.get("ndl-record") ?? "high";
+  function renderRecords() {
+    $("record-pick").innerHTML = RECORDS.map(([k, label]) => `<button type="button" data-k="${k}" aria-pressed="${k === recordKey}">${label}</button>`).join("");
+    $("record-pick").onclick = (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; recordKey = b.dataset.k; store.set("ndl-record", recordKey); renderRecords(); };
+    const [, , kind] = RECORDS.find(([k]) => k === recordKey) ?? RECORDS[0];
+    const rows = H.records[recordKey];
+    const when = (g) => `${g.year} · ${g.kind === "F" ? "Final" : g.kind === "P" ? "Playoffs" : `Wk ${g.week}`}`;
+    const body = rows.map((r, i) => {
+      if (kind === "game") return `<tr><td class="l rk">${i + 1}</td><td class="l">${two(esc(name(r.who)), `${when(r)} vs ${esc(name(r.opp))}`, "name")}</td><td>${two(`<span class="gold">${fx(r.pts, 2)}</span>`, `to ${fx(r.oppPts, 2)}`)}</td></tr>`;
+      if (kind === "margin") return `<tr><td class="l rk">${i + 1}</td><td class="l">${two(esc(name(r.win)), `${when(r)} over ${esc(name(r.lose))}`, "name")}</td><td>${two(`<span class="gold">${fx(r.margin, 2)}</span>`, `${fx(r.wp, 1)}–${fx(r.lp, 1)}`)}</td></tr>`;
+      if (kind === "season") return `<tr><td class="l rk">${i + 1}</td><td class="l">${two(esc(name(r.who)), `${r.year} · ${rec(r.w, r.l, r.t)}`, "name")}</td><td>${two(`<span class="gold">${fx(r.pf, 2)}</span>`, `${fx(r.pf / r.games)} a game`)}</td></tr>`;
+      return `<tr><td class="l rk">${i + 1}</td><td class="l">${two(esc(name(r.who)), `${r.year} · ${fx(r.pf, 1)} PF`, "name")}</td><td>${two(`<span class="gold">${rec(r.w, r.l, r.t)}</span>`, pct(r.pct))}</td></tr>`;
+    }).join("");
+    $("record").innerHTML = `<table><colgroup><col style="width:44px"><col><col style="width:32%"></colgroup><tbody>${body}</tbody></table>`;
+    $("record-note").textContent = kind === "season" || kind === "record" ? "Finished regular seasons." : "Regular season and championship bracket games.";
+  }
+
+  let openTrader = null;
+  function renderTrades() {
+    const first = Math.min(...H.trades.map((t) => t.year));
+    $("trades-basis").textContent = `${H.trades.length} trades since ${first}`;
+    const rows = [...H.list].sort((a, b) => b.trades - a.trades);
+    $("tradelist").innerHTML = `<table><colgroup><col style="width:38%"><col><col><col></colgroup>
+      <thead><tr><th class="l">Manager</th><th>Trades</th><th>Picks</th><th>Players</th></tr></thead><tbody>${rows.map((t) => {
+        const max = Math.max(1, ...t.partners.map((p) => p.count));
+        const open = openTrader === t.id;
+        return `<tr class="tap${open ? " open" : ""}" data-id="${t.id}" aria-expanded="${open}"><td class="l">${two(esc(t.name), `${open ? "▾" : "▸"} partners`, "name")}</td>
+          <td>${two(`<span class="gold">${t.trades}</span>`, `${fx(t.perSeason)}/yr`)}</td>
+          <td>${two(`${t.picksOut} out`, `${t.picksIn} in`)}</td><td>${two(`${t.playersOut} out`, `${t.playersIn} in`)}</td></tr>
+          ${open ? `<tr class="partners"><td colspan="4"><ul>${t.partners.map((p) => `<li><span>${esc(name(p.id))}</span><span class="bar"><i style="width:${(p.count / max) * 100}%"></i></span><b>${p.count}</b></li>`).join("") || "<li>No trades yet</li>"}</ul></td></tr>` : ""}`;
+      }).join("")}</tbody></table>`;
+    $("tradelist").onclick = (e) => { const r = e.target.closest("tr[data-id]"); if (!r) return; openTrader = openTrader === r.dataset.id ? null : r.dataset.id; renderTrades(); };
+  }
+
+  function renderDrafts() {
+    const years = [...new Set(H.drafts.map((d) => d.year))].sort((a, b) => b - a);
+    const ys = $("draft-pick"), ts = $("draft-team");
+    if (!ys.options.length) {
+      ys.innerHTML = years.map((y) => `<option value="${y}">${y} draft</option>`).join("");
+      ts.innerHTML = `<option value="">All teams</option>` + [...H.list].sort((a, b) => a.name.localeCompare(b.name)).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+      ys.onchange = ts.onchange = renderDrafts;
+    }
+    const year = Number(ys.value), team = ts.value;
+    const rows = H.drafts.filter((d) => (team ? d.franchise === team : d.year === year)).sort((a, b) => b.year - a.year || a.round - b.round || a.pick - b.pick);
+    $("draftlist").innerHTML = `<table><colgroup><col style="width:${team ? 76 : 56}px"><col><col style="width:36%"></colgroup>
+      <thead><tr><th class="l">Pick</th><th class="l">Player</th><th class="l">Team</th></tr></thead><tbody>${rows.map((d) => `<tr>
+      <td class="l ${d.round === 1 ? "gold" : "muted"}">${team ? `${d.year} ` : ""}${d.round}.${String(d.pick).padStart(2, "0")}</td>
+      <td class="l">${two(esc(d.player.name), esc([d.player.pos, d.player.team].filter(Boolean).join(" · ")), "name")}</td>
+      <td class="l"><span class="v">${esc(name(d.franchise))}</span></td></tr>`).join("") || `<tr><td colspan="3" class="l muted">No picks</td></tr>`}</tbody></table>`;
+    ys.disabled = !!team;
+  }
+
+  // Section chips, with the one in view lit.
+  const toc = $("toc"), sections = [...document.querySelectorAll("main section[id]")];
+  toc.innerHTML = sections.map((s) => `<a href="#${s.id}">${s.querySelector("h2").textContent}</a>`).join("");
+  const links = Object.fromEntries([...toc.querySelectorAll("a")].map((a) => [a.hash.slice(1), a]));
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      for (const a of Object.values(links)) a.classList.remove("on");
+      const a = links[e.target.id]; a.classList.add("on");
+      toc.scrollTo({ left: a.offsetLeft - (toc.clientWidth - a.offsetWidth) / 2, behavior: "smooth" });
+    }
+  }, { rootMargin: "-30% 0px -65% 0px" });
+  sections.forEach((s) => seen.observe(s));
+
+  try {
+    H = await loadHistory(LEAGUE);
+    renderChamps(); renderAllTime(); renderH2H(); renderRecords(); renderTrades(); renderDrafts();
+  } catch (e) {
+    console.error(e);
+    for (const id of ["champs", "alltime", "h2h", "record", "tradelist", "draftlist"]) $(id).innerHTML = `<div class="error">Couldn't load league history.</div>`;
+  }
+</script>
+</body>
+</html>
