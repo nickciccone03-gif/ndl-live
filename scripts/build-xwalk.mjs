@@ -66,6 +66,12 @@ const rostered = rosters.flatMap((r) => r.players ?? []).filter((id) => !linked.
 const historyNames = new Set(Object.entries(h.players).filter(([id]) => !xwalk[id]).map(([, p]) => `${norm(p.name)}|${p.pos}`));
 const suspect = rostered.filter((id) => { const p = sleeper[id]; return p && historyNames.has(`${norm(p.full_name)}|${p.position}`); });
 
+// Two MFL ids on one Sleeper id would merge two players when the app inverts the table.
+const shared = Object.entries(Object.entries(xwalk).reduce((by, [m, s]) => ((by[s] ??= []).push(m), by), {})).filter(([, ms]) => ms.length > 1);
+if (shared.length) { console.error("Sleeper ids linked to more than one MFL player:", shared.map(([s, ms]) => `${s}: ${ms.map((m) => h.players[m].name).join(" / ")}`).join("; ")); process.exitCode = 1; }
+// Links whose names differ: usually one player under two names (Robby Anderson, Robbie Chosen); read them after a rerun.
+const renamed = Object.entries(xwalk).filter(([m, s]) => h.players[m].pos !== "DEF" && norm(h.players[m].name) !== norm(sleeper[s]?.full_name));
+console.log(`Linked with different names (${renamed.length}):`, renamed.map(([m, s]) => `${h.players[m].name} = ${sleeper[s]?.full_name}`).join("; "));
 fs.writeFileSync(path.join(ROOT, "data", "players-xwalk.json"), JSON.stringify(xwalk));
 console.log(`players-xwalk.json: ${Object.keys(xwalk).length} of ${Object.keys(h.players).length - (h.players["0000"] ? 1 : 0)} MFL players linked`, how);
 console.log(`Rostered on Sleeper now: ${rosters.flatMap((r) => r.players ?? []).length}; with no MFL link (new to the league or missed): ${rostered.length}`);

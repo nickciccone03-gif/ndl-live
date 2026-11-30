@@ -387,6 +387,13 @@ function DraftRecord({ H, fid, roster }) {
   const best = [...scored].sort((a, b) => b.startPts - a.startPts)[0];
   const hits = scored.filter((d) => d.startPts >= 100).length;
   const here = (d) => roster && XWALK[d.player.id] && roster.has(XWALK[d.player.id]);
+  // Where a pick is now: on the roster, traded away (the franchise's last trade that sent him), or gone (dropped).
+  const status = (d) => {
+    if (!roster || d.player.id === "0000" || here(d)) return null;
+    const sid = XWALK[d.player.id];
+    const sent = H.trades.filter((t) => t.ts && t.teams.includes(fid) && t.gave[t.teams.indexOf(fid)].some((x) => x.player === d.player.id || (sid && x.sleeper === sid))).at(-1);
+    return sent ? `Traded ${sent.year}` : "Gone";
+  };
   return <Module title="Draft record" meta={`${plural(rows.length, "pick")} since 2016`} id="picks">
     {!rows.length ? <Empty title="No picks recorded." /> : <>
       <dl class="facts four">
@@ -403,13 +410,13 @@ function DraftRecord({ H, fid, roster }) {
         <thead><tr><th class="l" scope="col">Pick</th><th class="l" scope="col">Player</th><th scope="col">Started</th><th scope="col">Szns</th></tr></thead>
         <tbody>{shown.map((d) => <tr key={`${d.year}-${d.round}-${d.pick}`}>
           <td class={`l board-num pickno${d.round === 1 ? " gold" : ""}`}>{d.year} {d.round}.{String(d.pick).padStart(2, "0")}</td>
-          <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : <>{two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}{here(d) ? <span class="here-tag">On roster</span> : null}</>}</td>
+          <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : <>{two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}{here(d) ? <span class="here-tag">On roster</span> : status(d) ? <span class="gone-tag">{status(d)}</span> : null}</>}</td>
           <td>{d.player.id === "0000" ? <span class="s">—</span> : d.scored ? two(<b class="board-num big">{fx(d.startPts, 0)}</b>, `${fx(d.pts, 0)} all`) : <span class="s">On Sleeper</span>}</td>
           <td class="board-num">{d.scored ? d.seasons : "—"}</td>
         </tr>)}</tbody></table>
       {rows.length > shown.length ? <button type="button" class="more pressable" onClick={() => setAll(true)}>Show all {rows.length}</button> : null}
     </>}
-    <p class="note">Started: what the player scored in this franchise's lineup in regular seasons from his draft year on (MFL, then this Sleeper season); all adds his bench points. 0 means he never scored for it. On roster: on this team's Sleeper roster today.</p>
+    <p class="note">Started: what the player scored in this franchise's lineup in regular seasons from his draft year on (MFL, then this Sleeper season); all adds his bench points. 0 means he never scored for it. On roster: on this team's Sleeper roster today; Traded: the year this franchise traded him away; Gone: released or dropped.</p>
   </Module>;
 }
 

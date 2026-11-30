@@ -834,5 +834,7 @@ Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisio
 - The 27 rostered Sleeper players with no link are all new to the league since MFL.
 - The script exits non-zero when a current Sleeper player has a name and position twin in history with no link. check-history fails when more than 5 history players are unlinked.
 - On team pages, `withLiveSeason` adds this Sleeper season's weeks to history for the franchise, keyed by MFL id where linked. Franchise greats, the season-top table, best starts and the draft record now run through the current week.
-- *Draft record:* a "Still here" count and an On roster tag for picks on the Sleeper roster today.
+- *Draft record:* a "Still here" count (it replaces "3+ seasons"). Each pick is tagged On roster, Traded <year> (from the franchise's last trade that sent him, by MFL id or Sleeper id) or Gone (released).
+- The build script now fails when two MFL ids share a Sleeper id (none do), and prints every link whose names differ.
+- Not built from the plan: "how acquired" on roster rows (trade or waiver). Only the franchise's own draft slot is shown.
 - *Roster:* rows show "drafted 2023 1.03" for this franchise's own picks.
