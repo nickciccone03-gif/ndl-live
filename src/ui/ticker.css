@@ -1,45 +1,60 @@
-/* Score ticker: a 46px strip (2px gold rule over 44px of tap targets) above the tab bar on phones, at the bottom of the window on desktop. */
-.ticker { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 19; display: flex; height: 46px; box-sizing: border-box;
+/* Score ticker, TV bottom-line style: a week label, one matchup stacked, then that matchup's starters scrolling.
+   54px tall (2px gold rule over two 26px team rows), above the tab bar on phones and at the bottom of the window on desktop. */
+.ticker { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 19; display: flex; height: 56px; box-sizing: border-box;
   background: var(--bg); border-top: 2px solid var(--gold); box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .9); }
-.tk-label { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; min-width: 64px; padding: 0 var(--s-3);
+.tk-label { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; min-width: 56px; padding: 0 var(--s-3);
   background: var(--gold); color: var(--gold-ink); font: 800 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
 .tk-label.final, .tk-label.soon { background: var(--surface-2); color: var(--ink); }
 .tk-wk { font-size: 15px; letter-spacing: .04em; }
 .tk-st { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; }
 .tk-label .live-dot { width: 6px; height: 6px; background: var(--live); }
 
-.tk-view { position: relative; flex: 1; min-width: 0; overflow: hidden; }
-/* Fade the strip's edges so items slide in and out rather than clip. */
+/* The matchup: two stacked rows, then F (final) or which game of how many. */
+.tk-game { flex: none; display: flex; align-items: center; gap: var(--s-2); width: min(54vw, 260px); padding: 0 var(--s-2) 0 var(--s-3); background: var(--surface-1);
+  border-right: 1px solid var(--line-2); color: var(--ink-2); }
+.tk-game:hover { background: var(--surface-2); }
+.tk-game:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: -2px; }
+.tk-stack { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tk-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; height: 24px; }
+.tk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1 var(--f-text); }
+.tk-pts { font: 800 16px/1 var(--f-board); color: var(--ink-2); }
+.tk-row.lead .tk-name { color: var(--ink); }
+.tk-row.lead .tk-pts { color: var(--gold-hi); }
+.tk-pc { font: 600 11px/1 var(--f-board); color: var(--ink-3); min-width: 26px; text-align: right; }
+.tk-f { flex: none; font: 700 11px/1 var(--f-board); letter-spacing: .04em; color: var(--ink-3); }
+.tk-f.fin { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 3px; background: var(--ink); color: var(--bg); font-size: 14px; }
+
+@media (max-width: 599px) { .tk-f:not(.fin) { display: none; } .tk-label { min-width: 48px; padding: 0 var(--s-2); } .tk-pc { min-width: 0; } }
+
+/* The stats: one run from off the right edge to off the left, then the next matchup. */
+.tk-view { position: relative; flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; }
 .tk-view::before, .tk-view::after { content: ""; position: absolute; top: 0; bottom: 0; width: 16px; z-index: 1; pointer-events: none; }
 .tk-view::before { left: 0; background: linear-gradient(to right, var(--bg), transparent); }
 .tk-view::after { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
-.tk-track { display: flex; width: max-content; height: 100%; animation: tk-scroll var(--tk-dur, 42s) linear infinite; }
-.ticker:hover .tk-track, .ticker:focus-within .tk-track { animation-play-state: paused; }
-@keyframes tk-scroll { to { transform: translateX(-33.3333%); } }
-.tk-run { display: flex; height: 100%; }
+.tk-track { display: flex; align-items: center; width: max-content; white-space: nowrap; padding-left: 100%; animation: tk-run var(--tk-dur, 20s) linear 1 forwards; }
+/* Pause under a mouse, or while a key has focus on it; a tap on a phone (sticky :hover, kept focus) must not freeze it. */
+@media (hover: hover) { .ticker:hover .tk-track { animation-play-state: paused; } }
+.ticker:has(:focus-visible) .tk-track { animation-play-state: paused; }
+@keyframes tk-run { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.tk-side-run { display: inline-flex; align-items: center; gap: var(--s-4); }
+.tk-team { display: inline-flex; align-items: center; gap: 6px; font: 800 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.tk-stat { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink-2); }
+.tk-pn { font: 600 13px/1 var(--f-text); color: var(--ink); }
+.tk-pp { font: 600 10px/1 var(--f-board); letter-spacing: .06em; color: var(--ink-3); }
+.tk-stat b { font: 700 15px/1 var(--f-board); color: var(--ink); }
+.tk-sep { display: inline-block; width: 1px; height: 22px; margin: 0 var(--s-5); background: var(--line-2); }
 
-.tk-item { display: flex; align-items: center; gap: var(--s-2); height: 100%; padding: 0 var(--s-4); border-right: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
-.tk-item:hover { background: var(--surface-1); }
-.tk-item:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: -2px; }
-.tk-side { display: inline-flex; align-items: center; gap: 6px; }
-.tk-name { font: 600 13px/1 var(--f-text); }
-.tk-pts { font: 800 17px/1 var(--f-board); color: var(--ink-2); }
-.tk-side.lead .tk-name { color: var(--ink); }
-.tk-side.lead .tk-pts { color: var(--gold-hi); }
-.tk-pc { font: 600 11px/1 var(--f-board); letter-spacing: .04em; color: var(--ink-3); }
-.tk-v { font: 700 11px/1 var(--f-board); text-transform: uppercase; color: var(--ink-3); }
-
-/* Reduced motion: no scrolling by itself; swipe or scroll the strip instead, and only one run of the games. */
+/* Reduced motion: the stats stand still (scroll by hand); the matchups change every ten seconds. */
 @media (prefers-reduced-motion: reduce) {
   .tk-view { overflow-x: auto; scrollbar-width: none; }
   .tk-view::-webkit-scrollbar { display: none; }
-  .tk-track { animation: none; }
-  .tk-copy { display: none; }
+  .tk-track { animation: none; padding-left: var(--s-3); }
 }
 
 /* Room for it at the bottom of every page. */
-.shell.has-ticker .page { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 46px + var(--s-6)); }
+.shell.has-ticker .page { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 56px + var(--s-6)); }
 @media (min-width: 900px) {
-  .ticker { bottom: 0; height: calc(46px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
-  .shell.has-ticker .page { padding-bottom: calc(46px + var(--s-8)); }
+  .ticker { bottom: 0; height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  .tk-game { width: 300px; }
+  .shell.has-ticker .page { padding-bottom: calc(56px + var(--s-8)); }
 }

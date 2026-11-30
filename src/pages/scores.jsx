@@ -14,6 +14,7 @@ import { weekStatus, leaderOf } from "../live.js";
 import { weekPulse, weekLeaders, playoffWeek, bracketRounds, bracketAgrees, semisAgree } from "../../derive.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
 import { Roll } from "../ui/motion.jsx";
+import { TradeDeadline } from "../ui/deadline.jsx";
 import "./scores.css";
 
 const pc = (p) => p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`;
@@ -334,6 +335,7 @@ export function Scores({ params }) {
   const seasonScores = [...Object.entries(live.weeks).filter(([k]) => Number(k) !== w).flatMap(([, pairs]) => pairs.flat().map((s) => s.points)), ...d.matchups.flat().map((s) => s.points)];
   const leaderProj = fc ? (new Map(fc.filter(Boolean).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => [r.id, r.projection]))))) : pastProj.value[w] ?? null;
   return <div class="home">
+    <TradeDeadline league={live} />
     <WeekBar w={w} current={Math.min(live.current, last)} status={status} last={last} round={pw?.label} />
     {pw ? <BracketWarning d={d} /> : null}
     {pairs.length ? <>

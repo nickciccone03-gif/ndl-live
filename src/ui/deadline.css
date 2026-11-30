@@ -1,0 +1,14 @@
+/* Trade deadline strip: a gold-ruled bar at the top of the homepage; red-tinted text in the last 24 hours. */
+.deadline { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "k clock" "when when"; align-items: baseline; gap: 2px var(--s-3);
+  margin: 0 0 var(--s-4); padding: var(--s-3) var(--s-4); background: var(--surface-1); border: 1px solid var(--gold-lo); border-left: 4px solid var(--gold); color: var(--ink); }
+.dl-k { grid-area: k; color: var(--gold); }
+.dl-clock { grid-area: clock; justify-self: end; display: inline-flex; align-items: baseline; gap: 2px; }
+.dl-clock b { font: 800 26px/1 var(--f-board); color: var(--gold-hi); }
+.dl-clock i { font: 700 13px/1 var(--f-board); font-style: normal; text-transform: uppercase; color: var(--ink-2); margin-right: 6px; }
+.dl-when { grid-area: when; font: var(--t-sub); color: var(--ink-2); }
+.deadline.urgent { border-left-color: var(--loss); }
+.deadline.urgent .dl-k, .deadline.urgent .dl-clock b { color: var(--loss); }
+@media (min-width: 900px) {
+  .deadline { grid-template-columns: auto auto 1fr; grid-template-areas: "k when clock"; align-items: center; padding: var(--s-3) var(--s-5); }
+  .dl-clock b { font-size: 30px; }
+}
