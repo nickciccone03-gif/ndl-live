@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter-preact";
 import { SECTIONS, sectionOf } from "../routes.js";
 import { lastOk, stale, leagueError, league } from "../store.js";
+import { Ticker } from "./ticker.jsx";
 import "./shell.css";
 
 function Stamp() {
@@ -26,7 +27,8 @@ export function Shell({ children }) {
   const [path] = useLocation();
   const current = sectionOf(path);
   const live = isLive();
-  return <div class="shell">
+  const ticker = !!league.value?.matchups.some((g) => g.length === 2);
+  return <div class={`shell${ticker ? " has-ticker" : ""}`}>
     <header class="topbar">
       <div class="topbar-in">
         <Link href="/" class="brand" aria-label="NDL Central, scores">
@@ -45,6 +47,7 @@ export function Shell({ children }) {
       </div>
     </header>
     <main class="page" id="main">{children}</main>
+    <Ticker />
     <nav class="tabbar" aria-label="Sections">
       {SECTIONS.map((s) => {
         const active = current?.key === s.key, Icon = s.icon;

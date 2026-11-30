@@ -1,0 +1,45 @@
+/* Score ticker: a 46px strip (2px gold rule over 44px of tap targets) above the tab bar on phones, at the bottom of the window on desktop. */
+.ticker { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 19; display: flex; height: 46px; box-sizing: border-box;
+  background: var(--bg); border-top: 2px solid var(--gold); box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .9); }
+.tk-label { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; min-width: 64px; padding: 0 var(--s-3);
+  background: var(--gold); color: var(--gold-ink); font: 800 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.tk-label.final, .tk-label.soon { background: var(--surface-2); color: var(--ink); }
+.tk-wk { font-size: 15px; letter-spacing: .04em; }
+.tk-st { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; }
+.tk-label .live-dot { width: 6px; height: 6px; background: var(--live); }
+
+.tk-view { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+/* Fade the strip's edges so items slide in and out rather than clip. */
+.tk-view::before, .tk-view::after { content: ""; position: absolute; top: 0; bottom: 0; width: 16px; z-index: 1; pointer-events: none; }
+.tk-view::before { left: 0; background: linear-gradient(to right, var(--bg), transparent); }
+.tk-view::after { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
+.tk-track { display: flex; width: max-content; height: 100%; animation: tk-scroll var(--tk-dur, 42s) linear infinite; }
+.ticker:hover .tk-track, .ticker:focus-within .tk-track { animation-play-state: paused; }
+@keyframes tk-scroll { to { transform: translateX(-33.3333%); } }
+.tk-run { display: flex; height: 100%; }
+
+.tk-item { display: flex; align-items: center; gap: var(--s-2); height: 100%; padding: 0 var(--s-4); border-right: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.tk-item:hover { background: var(--surface-1); }
+.tk-item:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: -2px; }
+.tk-side { display: inline-flex; align-items: center; gap: 6px; }
+.tk-name { font: 600 13px/1 var(--f-text); }
+.tk-pts { font: 800 17px/1 var(--f-board); color: var(--ink-2); }
+.tk-side.lead .tk-name { color: var(--ink); }
+.tk-side.lead .tk-pts { color: var(--gold-hi); }
+.tk-pc { font: 600 11px/1 var(--f-board); letter-spacing: .04em; color: var(--ink-3); }
+.tk-v { font: 700 11px/1 var(--f-board); text-transform: uppercase; color: var(--ink-3); }
+
+/* Reduced motion: no scrolling by itself; swipe or scroll the strip instead, and only one run of the games. */
+@media (prefers-reduced-motion: reduce) {
+  .tk-view { overflow-x: auto; scrollbar-width: none; }
+  .tk-view::-webkit-scrollbar { display: none; }
+  .tk-track { animation: none; }
+  .tk-copy { display: none; }
+}
+
+/* Room for it at the bottom of every page. */
+.shell.has-ticker .page { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 46px + var(--s-6)); }
+@media (min-width: 900px) {
+  .ticker { bottom: 0; height: calc(46px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  .shell.has-ticker .page { padding-bottom: calc(46px + var(--s-8)); }
+}
