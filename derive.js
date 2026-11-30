@@ -287,3 +287,23 @@ export function draftRecord(H, fid) {
       seasons: rows.length, starts: rows.reduce((s, r) => s + r.starts, 0) };
   }).sort((a, b) => b.year - a.year || a.round - b.round || a.pick - b.pick);
 }
+
+// ---- Team pages, phase T3 (DESIGN.md 11): the live Sleeper season joined to MFL history through the player crosswalk. ----
+
+/**
+ * History with this season's Sleeper weeks added for one franchise: each player's season on the roster (as a
+ * rosterScores row, keyed by his MFL id, or "s:<sleeper id>" for players new since MFL) and his single starts in
+ * bestStarts. `toMfl` maps Sleeper player ids to MFL ids.
+ */
+export function withLiveSeason(H, weeks, rosterId, fid, year, toMfl) {
+  const key = (sid) => toMfl[sid] ?? `s:${sid}`;
+  const live = Object.entries(playerSeason(weeks, rosterId)).map(([sid, r]) => ({ year, fid, pid: key(sid), sid, games: r.games, played: r.played, starts: r.starts, pts: r.points, startPts: r.startPts }));
+  const starts = [];
+  for (const [w, pairs] of Object.entries(weeks)) {
+    const me = pairs.flat().find((s) => s.team.id === rosterId);
+    for (const x of me?.starters ?? []) if (x.id && x.id !== "0") starts.push({ year, week: Number(w), fid, pid: key(x.id), pts: x.points });
+  }
+  const best = [...(H.bestStarts ?? []).filter((x) => x.fid === fid), ...starts].sort((a, b) => b.pts - a.pts).slice(0, 10);
+  return { ...H, rosterScores: [...(H.rosterScores ?? []).filter((r) => !(r.year === year && r.fid === fid)), ...live],
+    bestStarts: [...(H.bestStarts ?? []).filter((x) => x.fid !== fid), ...best] };
+}

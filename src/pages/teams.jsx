@@ -10,11 +10,15 @@ import { useHashParams } from "../hash.js";
 import { pctLabel } from "./odds.jsx";
 import { assetLabel } from "./history.jsx";
 import { clinchStatus } from "../../lib/ported/clinch.js";
-import { ranksBy, teamWeeks, teamSeasons, rivalsOf, teamRecords, playerSeason, groupRanks, groupOf, pickInventory, teamMoves, tradeLedger, finishStrip, franchiseLeaders, seasonLeaders, draftRecord } from "../../derive.js";
+import { ranksBy, teamWeeks, teamSeasons, rivalsOf, teamRecords, playerSeason, groupRanks, groupOf, pickInventory, teamMoves, tradeLedger, finishStrip, franchiseLeaders, seasonLeaders, draftRecord, withLiveSeason } from "../../derive.js";
+import XWALK from "../../data/players-xwalk.json";
 import { Avatar, Shield, Segments, TeamLink, rosterOf, FRANCHISES, rec, pct, fx, ordinal } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
 import "./history.css";
 import "./teams.css";
+
+// MFL player id -> Sleeper player id (scripts/build-xwalk.mjs), and back.
+const TO_MFL = Object.fromEntries(Object.entries(XWALK).map(([m, s]) => [s, m]));
 
 export const TEAM_TABS = [{ href: "/teams", label: "Teams" }, { href: "/rivals", label: "Rivals" }];
 const FINISH = { champion: "Champion", runnerUp: "Runner-up", semifinal: "Semifinal", playoffs: "Playoffs", missed: "" };
@@ -173,7 +177,7 @@ function ThisWeek({ d, team, game }) {
 }
 
 const GROUPS = ["QB", "RB", "WR", "TE", "K", "DEF"];
-function Roster({ d, team }) {
+function Roster({ d, team, drafted }) {
   const r = d.rosters[team.id];
   useEffect(() => { if (r) ensurePlayers([...r.players, ...r.reserve, ...r.taxi]); }, [team.id]);
   if (!r) return null;
@@ -189,7 +193,7 @@ function Roster({ d, team }) {
   const row = (id) => { const p = P?.[id], s = season[id]; return <li key={id}>
     <span class={`dot${starters.has(id) ? " on" : ""}`} aria-label={starters.has(id) ? "Starting this week" : undefined} />
     <span class="rn">{p ? <><span class="rn-v">{p.name}{p.status ? <b class="inj">{inj[p.status] ?? p.status}</b> : null}</span>
-      <span class="rn-s">{[p.team || "FA", p.age ? `${p.age} yrs` : null].filter(Boolean).join(" · ")}</span></> : <span class="skeleton name-skel" />}</span>
+      <span class="rn-s">{[p.team || "FA", p.age ? `${p.age} yrs` : null, drafted?.[id] ? `drafted ${drafted[id]}` : null].filter(Boolean).join(" · ")}</span></> : <span class="skeleton name-skel" />}</span>
     <span class="rp board-num">{s ? fx(s.points, 1) : "—"}</span><span class="rg">{s ? fx(s.ppg, 1) : "—"}</span><span class="rg">{s ? s.starts : "—"}</span>
   </li>; };
   const groups = GROUPS.map((g) => [g, active.filter((id) => groupOf(P?.[id]) === g).sort(byPts)]).filter(([, ids]) => ids.length);
@@ -204,7 +208,7 @@ function Roster({ d, team }) {
       {r.taxi.length ? <section><h3 class="rg-h"><span class="label">Taxi</span></h3><ul>{r.taxi.map(row)}</ul></section> : null}
       {r.reserve.length ? <section><h3 class="rg-h"><span class="label">IR</span></h3><ul>{r.reserve.map(row)}</ul></section> : null}
     </div>}
-    <p class="note">Pts: points while on this roster this season, bench included; PPG: per game he scored in (byes and injured weeks left out); GS: games started. Group lines: points this team started at the position, and its rank of 12. Dots: starting this week.</p>
+    <p class="note">Pts: points while on this roster this season, bench included; PPG: per game he scored in (byes and injured weeks left out); GS: games started. Group lines: points this team started at the position, and its rank of 12. Dots: starting this week. Drafted: picked by this franchise in its rookie draft.</p>
   </Module>;
 }
 
@@ -334,10 +338,12 @@ function Trades({ H, fid }) {
 }
 
 const span = (years) => years.length ? (years[0] === years.at(-1) ? `${years[0]}` : `${years[0]}–${String(years.at(-1)).slice(2)}`) : "";
-const mflYears = (H) => { const y = [...new Set((H.rosterScores ?? []).map((r) => r.year))].sort(); return y.length ? `${y[0]}–${y.at(-1)}` : ""; };
+const yearSpan = (H) => { const y = [...new Set((H.rosterScores ?? []).map((r) => r.year))].sort(); return y.length ? `${y[0]}–${y.at(-1)}` : ""; };
+/** A player by MFL id, or by Sleeper id ("s:…") for players who joined the league after MFL. */
+const playerOf = (H, pid) => pid.startsWith("s:") ? players.value?.[pid.slice(2)] ?? { name: "…", pos: "" } : H.players[pid] ?? { name: pid, pos: "" };
 
 /** Franchise greats: the players who scored the most for this franchise, by points while rostered or points started. */
-function Greats({ H, fid }) {
+function Greats({ H, fid, live }) {
   const [by, setBy] = useState("startPts");
   const rows = franchiseLeaders(H, fid);
   if (!rows.length) return null;
@@ -345,9 +351,8 @@ function Greats({ H, fid }) {
   const other = by === "pts" ? "startPts" : "pts";
   const best = (H.bestStarts ?? []).filter((x) => x.fid === fid).slice(0, 3);
   const seasons = seasonLeaders(H, fid);
-  const P = H.players;
-  const who = (pid) => P[pid] ?? { name: pid, pos: "" };
-  return <Module title="Franchise greats" meta={`MFL ${mflYears(H)}`} id="greats">
+  const who = (pid) => playerOf(H, pid);
+  return <Module title="Franchise greats" meta={yearSpan(H)} id="greats">
     <div class="chips inline" role="group" aria-label="Rank by">
       <button type="button" class="chip pressable" aria-pressed={by === "startPts"} onClick={() => setBy("startPts")}>Started</button>
       <button type="button" class="chip pressable" aria-pressed={by === "pts"} onClick={() => setBy("pts")}>All points</button>
@@ -365,13 +370,13 @@ function Greats({ H, fid }) {
       <span class={`rr board-num${i === 0 ? " gold" : ""}`}>#{i + 1}</span><span class="rl">{who(x.pid).name}<span class="s">{x.year} wk {x.week}</span></span><span class="rvv board-num">{fx(x.pts)}</span></span></li>)}</ul></> : null}
     <h3 class="label sub-h">Top scorer each season</h3>
     <table class="htable"><caption class="sr-only">Top scorer each season</caption><colgroup><col style="width:56px" /><col /><col style="width:22%" /></colgroup>
-      <tbody>{seasons.map((r) => <tr key={r.year}><td class="l board-num yr">{r.year}</td><td class="l">{two(who(r.pid).name, who(r.pid).pos)}</td><td class="board-num">{fx(r.pts, 1)}</td></tr>)}</tbody></table>
-    <p class="note">MFL regular seasons. Started: points scored in this team's lineup; All points: everything he scored while on the roster, bench included. GS: weeks started of weeks rostered. 2026 joins once Sleeper and MFL players are matched.</p>
+      <tbody>{seasons.map((r) => <tr key={r.year}><td class="l board-num yr">{r.year}</td><td class="l">{two(who(r.pid).name, [who(r.pid).pos, r.year === live?.year ? `through week ${live.through}` : null].filter(Boolean).join(" · "))}</td><td class="board-num">{fx(r.pts, 1)}</td></tr>)}</tbody></table>
+    <p class="note">Regular seasons: MFL through 2025{live ? `, then Sleeper ${live.year} through week ${live.through}` : ""}, joined by player. Started: points scored in this team's lineup; All points: everything he scored while on the roster, bench included. GS: weeks started of weeks rostered.</p>
   </Module>;
 }
 
 /** Every pick this franchise made, with what the player went on to score for it. */
-function DraftRecord({ H, fid }) {
+function DraftRecord({ H, fid, roster }) {
   const [all, setAll] = useState(false);
   const [by, setBy] = useState("year");
   const rows = draftRecord(H, fid);
@@ -381,12 +386,13 @@ function DraftRecord({ H, fid }) {
   // Judged on points he scored in the lineup: a pick who sat on the bench didn't help.
   const best = [...scored].sort((a, b) => b.startPts - a.startPts)[0];
   const hits = scored.filter((d) => d.startPts >= 100).length;
+  const here = (d) => roster && XWALK[d.player.id] && roster.has(XWALK[d.player.id]);
   return <Module title="Draft record" meta={`${plural(rows.length, "pick")} since 2016`} id="picks">
     {!rows.length ? <Empty title="No picks recorded." /> : <>
       <dl class="facts four">
         <div><dt class="label">Picks</dt><dd class="board-num">{rows.length}</dd><dd class="rk">{rows.filter((d) => d.round === 1).length} in round 1</dd></div>
         <div><dt class="label">100+ started</dt><dd class="board-num">{hits}</dd><dd class="rk">of {scored.length} picks</dd></div>
-        <div><dt class="label">3+ seasons</dt><dd class="board-num">{scored.filter((d) => d.seasons >= 3).length}</dd><dd class="rk">scoring here</dd></div>
+        <div><dt class="label">Still here</dt><dd class="board-num">{roster ? rows.filter(here).length : "—"}</dd><dd class="rk">on the roster now</dd></div>
         <div><dt class="label">Best pick</dt><dd class="best">{best ? <>{best.player.name}<span class="rk">{best.year} {best.round}.{String(best.pick).padStart(2, "0")} · {fx(best.startPts, 0)} started</span></> : "—"}</dd></div>
       </dl>
       <div class="chips inline" role="group" aria-label="Order picks by">
@@ -397,13 +403,13 @@ function DraftRecord({ H, fid }) {
         <thead><tr><th class="l" scope="col">Pick</th><th class="l" scope="col">Player</th><th scope="col">Started</th><th scope="col">Szns</th></tr></thead>
         <tbody>{shown.map((d) => <tr key={`${d.year}-${d.round}-${d.pick}`}>
           <td class={`l board-num pickno${d.round === 1 ? " gold" : ""}`}>{d.year} {d.round}.{String(d.pick).padStart(2, "0")}</td>
-          <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}</td>
+          <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : <>{two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}{here(d) ? <span class="here-tag">On roster</span> : null}</>}</td>
           <td>{d.player.id === "0000" ? <span class="s">—</span> : d.scored ? two(<b class="board-num big">{fx(d.startPts, 0)}</b>, `${fx(d.pts, 0)} all`) : <span class="s">On Sleeper</span>}</td>
           <td class="board-num">{d.scored ? d.seasons : "—"}</td>
         </tr>)}</tbody></table>
       {rows.length > shown.length ? <button type="button" class="more pressable" onClick={() => setAll(true)}>Show all {rows.length}</button> : null}
     </>}
-    <p class="note">Started: what the player scored in this franchise's lineup in MFL regular seasons from his draft year on; all adds his bench points. 0 means he never scored for it. {rows.some((d) => !d.scored) ? "Picks from the 2026 draft play on Sleeper and are scored once players are matched." : ""}</p>
+    <p class="note">Started: what the player scored in this franchise's lineup in regular seasons from his draft year on (MFL, then this Sleeper season); all adds his bench points. 0 means he never scored for it. On roster: on this team's Sleeper roster today.</p>
   </Module>;
 }
 
@@ -445,14 +451,17 @@ export function TeamPage({ params }) {
   const formerly = [...new Set(seasons.map((s) => s.nameThen).filter((n) => n && n !== name))];
   const best = seasons.filter((s) => !s.live).sort((a, b) => b.pct - a.pct || b.pf - a.pf)[0];
 
+  // History joined with this Sleeper season for this franchise, once both are loaded and the season has a final week.
+  const live = d && team && H && d.completed ? { year: Number(d.league.season), through: d.completed } : null;
+  const HL = live ? withLiveSeason(H, d.weeks, team.id, fid, live.year, TO_MFL) : H;
   const mod = {
     season: d && team ? <ThisSeason d={d} team={team} /> : d ? null : <Module title="This season" id="season"><Loading label="Loading this season" /></Module>,
-    roster: d && team ? <Roster d={d} team={team} /> : null,
+    roster: d && team ? <Roster d={d} team={team} drafted={H ? Object.fromEntries(H.drafts.filter((x) => x.franchise === fid && XWALK[x.player.id]).map((x) => [XWALK[x.player.id], `${x.year} ${x.round}.${String(x.pick).padStart(2, "0")}`])) : null} /> : null,
     capital: d && team ? <Capital d={d} team={team} /> : null,
     moves: d && team && H && !H.liveError ? <Moves d={d} team={team} H={H} /> : null,
     years: H ? <YearByYear H={H} fid={fid} /> : historyError.value ? <Failed title="Couldn't load league history." /> : <Module title="Year by year" id="years"><Loading label="Loading history" /></Module>,
-    greats: H && m ? <Greats H={H} fid={fid} /> : null,
-    picks: H ? <DraftRecord H={H} fid={fid} /> : null,
+    greats: H && m ? <Greats H={HL} fid={fid} live={live} /> : null,
+    picks: H ? <DraftRecord H={HL} fid={fid} roster={d && team && d.rosters[team.id] ? new Set(d.rosters[team.id].players) : null} /> : null,
     trades: H && m ? <Trades H={H} fid={fid} /> : null,
     rivals: H && m ? <Rivals H={H} fid={fid} /> : null,
     records: H && m && teamRecords(H, fid).length ? <RecordEntries H={H} fid={fid} /> : null,

@@ -23,3 +23,8 @@ console.log(`Roster scores: ${d.rosterScores.length} player seasons; ${Object.ke
 if (off.length) { console.error("started points != PF:", off.slice(0, 10).join(", ")); process.exitCode = 1; }
 const noBench = Object.keys(pf).map((k) => Number(k.split("|")[0])).filter((y, i, a) => a.indexOf(y) === i && !bench[y]);
 if (noBench.length) { console.error("seasons without bench rows:", noBench.join(", ")); process.exitCode = 1; }
+// Every history player should have a Sleeper id (scripts/build-xwalk.mjs); a new player without one means rerun it.
+const xwalk = JSON.parse(fs.readFileSync(new URL("../data/players-xwalk.json", import.meta.url), "utf8"));
+const unlinked = Object.entries(h.players).filter(([id]) => id !== "0000" && !xwalk[id]);
+console.log(`Crosswalk: ${Object.keys(h.players).length - 1 - unlinked.length} of ${Object.keys(h.players).length - 1} history players linked to Sleeper; unlinked: ${unlinked.map(([, p]) => p.name).join(", ") || "none"}`);
+if (unlinked.length > 5) { console.error("more than 5 history players have no Sleeper id: rerun scripts/build-xwalk.mjs"); process.exitCode = 1; }

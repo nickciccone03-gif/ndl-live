@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { playerSeason, groupRanks, pickInventory, teamMoves, tradeLedger, finishStrip, groupOf, franchiseLeaders, seasonLeaders, draftRecord } from "../derive.js";
+import { playerSeason, groupRanks, pickInventory, teamMoves, tradeLedger, finishStrip, groupOf, franchiseLeaders, seasonLeaders, draftRecord, withLiveSeason } from "../derive.js";
 
 // Two weeks of a two-team league, in loadLeague's `weeks` shape.
 const A = { id: 1 }, B = { id: 2 };
@@ -93,4 +93,14 @@ describe("franchise greats and draft record", () => {
     const d = draftRecord(H, "A");
     expect(d.map((x) => [x.player.id, x.pts, x.seasons, x.scored])).toEqual([["p9", 0, 0, false], ["p2", 90, 1, true], ["p1", 450, 2, true]]);
   });
+});
+
+describe("withLiveSeason", () => {
+  const H = { rosterScores: [{ year: 2025, fid: "A", pid: "m1", games: 14, played: 14, starts: 14, pts: 100, startPts: 100 }], bestStarts: [{ year: 2025, week: 3, fid: "A", pid: "m1", pts: 22 }] };
+  const live = withLiveSeason(H, weeks, 1, "A", 2026, { q1: "m1" });
+  it("adds this season's rows under MFL ids where linked, Sleeper ids otherwise", () => {
+    expect(franchiseLeaders(live, "A").find((x) => x.pid === "m1")).toMatchObject({ pts: 145, startPts: 145, years: [2025, 2026] });
+    expect(live.rosterScores.find((r) => r.pid === "s:r1")).toMatchObject({ year: 2026, pts: 12, starts: 1 });
+  });
+  it("ranks live single starts with history", () => expect(live.bestStarts.filter((x) => x.fid === "A").slice(0, 2).map((x) => [x.pid, x.pts])).toEqual([["m1", 25], ["m1", 22]]));
 });

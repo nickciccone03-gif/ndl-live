@@ -823,4 +823,16 @@ Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisio
 - **Dropped: `drafts[].from` (pick origins from MFL draft comments).** Comments often use old team names that aren't in the league exports. The comment chain's order also isn't documented, and checked against tracing FP_ trades it didn't agree reliably. The agreement rate was never measured cleanly, because unmapped names were counted as misses. A "via" label could be wrong, so pick origins wait for a better source. This leaves the review's "what each traded pick became" item only partly buildable: DP_ picks traded with a slot resolve directly, FP_ future picks don't.
 - 2026 stays out of greats and the draft record until T3, which matches Sleeper and MFL players.
 
-**T3:** an MFL to Sleeper player-id crosswalk. Adds "still here" on drafted players.
+**T3 (done):**
+- `scripts/build-xwalk.mjs` writes `data/players-xwalk.json` (MFL id to Sleeper id, 19 KB). Sources in order:
+  1. hand overrides (`data/xwalk-overrides.json`, empty so far)
+  2. DynastyProcess's public `db_playerids.csv`, cached a week in `.cache/dp/` (owner approved): 1,281 links
+  3. defenses by team code, with relocated teams mapped (STL to LAR, OAK to LV, SD to LAC): 32
+  4. a unique name and position match (none needed)
+- Coverage: 1,313 of 1,315 history players are linked. The two misses are a 2015 RB and a 2016 kicker, both long gone.
+- All 20 linked pairs whose names differ are the same player under another name (Robby Anderson is Robbie Chosen).
+- The 27 rostered Sleeper players with no link are all new to the league since MFL.
+- The script exits non-zero when a current Sleeper player has a name and position twin in history with no link. check-history fails when more than 5 history players are unlinked.
+- On team pages, `withLiveSeason` adds this Sleeper season's weeks to history for the franchise, keyed by MFL id where linked. Franchise greats, the season-top table, best starts and the draft record now run through the current week.
+- *Draft record:* a "Still here" count and an On roster tag for picks on the Sleeper roster today.
+- *Roster:* rows show "drafted 2023 1.03" for this franchise's own picks.
