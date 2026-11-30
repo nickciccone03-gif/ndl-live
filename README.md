@@ -49,4 +49,6 @@ Before the first push of this site to `main`:
 1. In Settings → Pages, set the source to **GitHub Actions**. Pages otherwise serves the branch as stored, and the unbuilt `index.html` is a blank page.
 2. Optionally set the repository variable `SITE_URL` to the custom domain (for example `https://ndl.example/`) and add the domain in Settings → Pages. Without it, the build uses `https://<owner>.github.io/<repo>/`.
 
-Merging `redesign` into `main` and pushing is the deploy.
+Merging `redesign` into `main` and pushing is the deploy. Do it right after switching the source: GitHub's docs don't say whether the branch-built site stays up between the switch and the first Actions deploy, so keep that gap to the minute or two the workflow takes. GitHub also recommends a protection rule on the `github-pages` environment (Settings → Environments) so only `main` can deploy.
+
+After a deploy, check: the Actions run, the live page, `bylaws.html#trades` landing on the trades section, the absolute `og:url` in the served HTML, and a mistyped path reaching "No page here".
