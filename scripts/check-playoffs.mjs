@@ -81,6 +81,21 @@ export async function checkPlayoffs(base, browser) {
     if (width === 393) for (const s of got.small) failures.push(`${tag}: tap target under 44px: ${s}`);
     if (width !== 320) await page.screenshot({ path: path.join(ROOT, ".screens", `playoffs-${sc.name}-${width}.png`), fullPage: true });
     log.push(`${tag}: ${got.round}, ${got.games} games, ${got.byes} byes`);
+    // Once the title game is scored, the season page has its champion and six seeds from the final standings.
+    if (sc.name === "after" && width === 393) {
+      await page.goto(`${base}#/season/2026`);
+      await page.waitForFunction(() => document.querySelector("#table tbody tr.missed"), null, { timeout: 30000 }).catch(() => {});
+      const season = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll("#table tbody tr")], cut = rows.findIndex((r) => r.classList.contains("missed"));
+        return { seeded: cut, rest: cut < 0 ? 0 : rows.length - cut - 1, meta: document.querySelector("#table .meta")?.textContent ?? "",
+          bracket: document.querySelectorAll("#bracket .round").length };
+      });
+      if (season.seeded !== 6 || season.rest !== 6) failures.push(`season page after the title game: ${season.seeded} seeded and ${season.rest} others, want 6 and 6`);
+      if (!/final standings/i.test(season.meta)) failures.push(`season page after the title game: meta "${season.meta}"`);
+      if (season.bracket < 3) failures.push(`season page after the title game: ${season.bracket} playoff rounds, want 3`);
+      log.push(`season page: ${season.seeded} seeded, ${season.rest} missed, ${season.bracket} rounds (${season.meta})`);
+      await page.screenshot({ path: path.join(ROOT, ".screens", "playoffs-season-2026-393.png"), fullPage: true });
+    }
     await page.close();
   }
   return { failures, log };

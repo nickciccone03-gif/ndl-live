@@ -22,14 +22,14 @@ function Table({ H, year }) {
     <td class="l rk board-num">{seeded ? r.seed : 7 + i}</td>
     <td class="l">{two(<MLink H={H} id={r.fid} />, asThen(H, s, r.fid))}</td>
     <td>{two(rec(r.w, r.l, r.t), pct(r.pct))}</td><td>{fx(r.pf, 1)}</td><td>{fx(r.pa, 1)}</td></tr>;
-  return <Module title="Final standings" meta={s.champion ? "Seeds as the bracket set them" : ""} id="table">
+  return <Module title="Final standings" meta={s.seedsFrom === "standings" ? "Seeds from the final standings" : s.champion ? "Seeds as the bracket set them" : ""} id="table">
     <table class="htable"><caption class="sr-only">{year} final standings</caption><colgroup><col style="width:36px" /><col /><col style="width:16%" /><col style="width:17%" /><col style="width:17%" /></colgroup>
       <thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Team</th><th scope="col">Rec</th><th scope="col">PF</th><th scope="col">PA</th></tr></thead>
       <tbody>{t.seeded.map((r, i) => row(r, i, true))}
         <tr class="missed" aria-hidden="true"><td colSpan={5}><span>Missed the playoffs</span></td></tr>
         {t.rest.map((r, i) => row(r, i, false))}</tbody>
     </table>
-    <p class="note">Playoff teams in seed order, as the bracket recorded them. The rest by win %, then points.</p>
+    <p class="note">{s.seedsFrom === "standings" ? "Playoff teams in seed order, from the final regular-season standings by the bylaws." : "Playoff teams in seed order, as the bracket recorded them."} The rest by win %, then points.</p>
   </Module>;
 }
 

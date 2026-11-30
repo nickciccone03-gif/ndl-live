@@ -56,18 +56,7 @@ export async function loadLeague(leagueId, week) {
     t.avgPf = t.games ? t.pf / t.games : null; t.avgPa = t.games ? t.pa / t.games : null;
   }
 
-  // Ties on win %: record among the tied teams, then points scored, then all-play, then a coin flip (left as a tie).
-  const groups = {};
-  for (const t of teams) (groups[(t.pct ?? 0).toFixed(6)] ??= []).push(t);
-  for (const g of Object.values(groups)) for (const t of g) {
-    let w = 0, l = 0, tie = 0;
-    t.tieGames = [];
-    for (const o of g) if (o !== t && t.h2h[o.id]) { const h = t.h2h[o.id]; w += h.w; l += h.l; tie += h.t; t.tieGames.push({ opponent: o, ...h }); }
-    t.tiePct = g.length > 1 ? pct(w, l, tie) : null;
-    t.tieRecord = g.length > 1 ? `${w}-${l}${tie ? `-${tie}` : ""}` : null;
-  }
-  teams.sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || (b.tiePct ?? 0) - (a.tiePct ?? 0) || b.pf - a.pf || (b.allPct ?? 0) - (a.allPct ?? 0));
-  teams.forEach((t, i) => { t.rank = i + 1; });
+  const groups = rankByBylaws(teams);
 
   // Each tied group in table order, with the rule that put every team above the next one down.
   const tiebreaks = Object.values(groups).filter((g) => g.length > 1).map((g) => g.sort((a, b) => a.rank - b.rank))
@@ -91,6 +80,26 @@ export async function loadLeague(leagueId, week) {
     tradedPicks: picks ?? [], draftRounds: s.draft_rounds ?? 4,
     // Sleeper's winners bracket ([] before the playoffs): rounds r, teams t1/t2, winner w, placement p (1 = title game).
     bracket };
+}
+
+/**
+ * Sorts teams into the league's standings order and sets each one's `rank`: win %, then the record among the teams
+ * tied on win %, then points scored, then all-play win %, then a coin flip (left as a tie). Each team needs id, pct,
+ * pf, allPct and h2h (opponent id → { w, l, t }). Returns the groups of teams that share a win %.
+ */
+export function rankByBylaws(teams) {
+  const groups = {};
+  for (const t of teams) (groups[(t.pct ?? 0).toFixed(6)] ??= []).push(t);
+  for (const g of Object.values(groups)) for (const t of g) {
+    let w = 0, l = 0, tie = 0;
+    t.tieGames = [];
+    for (const o of g) if (o !== t && t.h2h[o.id]) { const h = t.h2h[o.id]; w += h.w; l += h.l; tie += h.t; t.tieGames.push({ opponent: o, ...h }); }
+    t.tiePct = g.length > 1 ? pct(w, l, tie) : null;
+    t.tieRecord = g.length > 1 ? `${w}-${l}${tie ? `-${tie}` : ""}` : null;
+  }
+  teams.sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || (b.tiePct ?? 0) - (a.tiePct ?? 0) || b.pf - a.pf || (b.allPct ?? 0) - (a.allPct ?? 0));
+  teams.forEach((t, i) => { t.rank = i + 1; });
+  return groups;
 }
 
 /** The first rule in the league order that separates two teams tied on win %, and both sides of it. */
