@@ -7,11 +7,11 @@ import { Link } from "wouter-preact";
 import { ChevronLeft, ChevronRight } from "lucide-preact";
 import { league, leagueError, ensureWeek, viewOf, refresh, liveForecast, players, ensurePlayers, ensureForecast, seasonOdds, baseOdds,
   forecastInputs, oddsBusy, pastProj, ensureWeekProjections, now } from "../store.js";
-import { Avatar, StatusTag, TeamLink, franchiseOf, rec, fx, ordinal } from "../ui/bits.jsx";
+import { Avatar, Shield, StatusTag, TeamLink, franchiseOf, rec, fx, ordinal } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
 import { MatchupSheet } from "./matchup.jsx";
 import { weekStatus, leaderOf } from "../live.js";
-import { weekPulse, weekLeaders } from "../../derive.js";
+import { weekPulse, weekLeaders, playoffWeek, bracketRounds, bracketAgrees } from "../../derive.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
 import { Roll } from "../ui/motion.jsx";
 import "./scores.css";
@@ -42,12 +42,12 @@ function gained(key, points) {
   return s.delta && now.value - s.at < 60_000 ? s.delta : 0;
 }
 
-function WeekBar({ w, current, status, last }) {
+function WeekBar({ w, current, status, last, round }) {
   const weeks = Array.from({ length: Math.max(current, last) }, (_, i) => i + 1);
   return <div class="wkhead">
     {w > 1 ? <Link href={`/week/${w - 1}`} class="step pressable" aria-label={`Week ${w - 1}`}><ChevronLeft size={22} strokeWidth={1.75} /></Link>
       : <span class="step off" aria-hidden="true"><ChevronLeft size={22} strokeWidth={1.75} /></span>}
-    <h1 class="wk-title">Week {w}</h1>
+    <h1 class="wk-title">Week {w}{round ? <span class="wk-round">{round}</span> : null}</h1>
     {status ? <StatusTag status={status} /> : null}
     {w < current ? <Link href={`/week/${w + 1}`} class="step pressable" aria-label={`Week ${w + 1}`}><ChevronRight size={22} strokeWidth={1.75} /></Link>
       : <span class="step off" aria-hidden="true"><ChevronRight size={22} strokeWidth={1.75} /></span>}
@@ -66,18 +66,18 @@ function Pu({ href, label, value, lead, children }) {
   return href ? <Link href={href} class="pu">{body}</Link> : <div class="pu">{body}</div>;
 }
 
-function Pulse({ d, w, status, fc, seasonScores }) {
-  const p = weekPulse(d.matchups, fc, seasonScores);
+function Pulse({ d, w, status, fc, seasonScores, pairs, idx }) {
+  const p = weekPulse(pairs, fc, seasonScores);
   if (!p) return null;
-  const g = (i) => `/week/${w}/game/${i}`;
+  const g = (i) => `/week/${w}/game/${idx[i]}`;
   const by = <small class="by">by</small>;
   const plate = p.rank && p.rank <= 3 ? <span class="hp-plate">{p.rank === 1 ? "Season high" : `${ordinal(p.rank)} of ${d.league.season}`}</span> : null;
   const tight = (t) => { const [hi, lo] = t.win[0] >= 0.5 ? t.win : [t.win[1], t.win[0]];
-    return <Pu href={g(t.game)} label="Tightest game" value={<>{Math.round(hi * 100)}–{Math.round(lo * 100)}<small>%</small></>}><Pair a={d.matchups[t.game][0].team} b={d.matchups[t.game][1].team} /></Pu>; };
+    return <Pu href={g(t.game)} label="Tightest game" value={<>{Math.round(hi * 100)}–{Math.round(lo * 100)}<small>%</small></>}><Pair a={pairs[t.game][0].team} b={pairs[t.game][1].team} /></Pu>; };
   if (status === "soon") {
-    const sides = (fc ?? []).flatMap((f, i) => f.sides.map((s, k) => ({ ...s, team: d.matchups[i][k].team, game: i })));
+    const sides = (fc ?? []).flatMap((f, i) => f ? f.sides.map((s, k) => ({ ...s, team: pairs[i][k].team, game: i })) : []);
     const hi = sides.filter((x) => projOf(x) != null).sort((a, b) => projOf(b) - projOf(a))[0];
-    const kick = Math.min(...(fc ?? []).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => r.game?.kickoff ? Date.parse(r.game.kickoff) : Infinity))));
+    const kick = Math.min(...(fc ?? []).filter(Boolean).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => r.game?.kickoff ? Date.parse(r.game.kickoff) : Infinity))));
     const when = Number.isFinite(kick) ? new Date(kick).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "") : "—";
     return <div class="pulse" style={{ "--n": 3 }}>
       <Pu label="First kickoff" value={when}><span class="nm">Your time</span></Pu>
@@ -85,6 +85,11 @@ function Pulse({ d, w, status, fc, seasonScores }) {
       {hi ? <Pu href={g(hi.game)} label="Projected high" value={fx(projOf(hi), 1)}><One t={hi.team} /></Pu> : <Pu label="Projected high" value="—" />}
     </div>;
   }
+  if (status === "final" && pairs.length === 1 && p.closest) return <div class="pulse" style={{ "--n": 3 }}>
+    <Pu href={g(0)} label="Champion" value={fx(p.closest.win.points)} lead><One t={p.closest.win.team} /></Pu>
+    <Pu href={g(0)} label="Runner-up" value={fx(p.closest.lose.points)}><One t={p.closest.lose.team} /></Pu>
+    <Pu href={g(0)} label="Margin" value={<>{by}{fx(p.closest.margin)}</>}><span class="nm">Title game</span></Pu>
+  </div>;
   if (status === "final") return <div class="pulse four" style={{ "--n": 4 }}>
     <Pu href={g(p.high.game)} label="High score" value={fx(p.high.points)} lead><One t={p.high.team} />{plate}</Pu>
     <Pu href={g(p.low.game)} label="Low score" value={fx(p.low.points)}><One t={p.low.team} /></Pu>
@@ -93,7 +98,7 @@ function Pulse({ d, w, status, fc, seasonScores }) {
   </div>;
   const left = p.left.playing + p.left.toPlay;
   // Without ESPN a starter's state is unknown, so the count would read 0: show nothing rather than a wrong number.
-  const known = fc && fc.every((f) => f.sides.every((x) => !x.counts.unknown));
+  const known = fc && fc.every((f) => f && f.sides.every((x) => !x.counts.unknown));
   return <div class="pulse" style={{ "--n": 3 }}>
     <Pu href={g(p.high.game)} label="High score" value={<Roll value={p.high.points} />} lead><One t={p.high.team} />{plate}</Pu>
     {p.tightest ? tight(p.tightest) : p.closest ? <Pu href={g(p.closest.game)} label="Closest game" value={<>{by}{fx(p.closest.margin)}</>}><Pair a={p.closest.win.team} b={p.closest.lose.team} /></Pu> : <Pu label="Closest game" value="—" />}
@@ -163,9 +168,9 @@ function Shot({ id, pos }) {
   return <span class="ldr-shot"><img src={src} alt="" loading="lazy" onError={(e) => { e.currentTarget.remove(); }} /></span>;
 }
 
-function Leaders({ d, w, proj }) {
+function Leaders({ pairs, w, proj }) {
   const P = players.value;
-  const rows = weekLeaders(d.matchups, 5);
+  const rows = weekLeaders(pairs, 5);
   if (!rows.length || !rows[0].points) return null;
   return <Module title={`Week ${w} leaders`} meta="Starters" id="leaders">
     <div class="ldr-cols" aria-hidden="true"><span class="h1">Player</span><span>Team</span><span class="r">Proj</span><span class="r">v proj</span><span class="h-lead">Pts</span></div>
@@ -241,6 +246,39 @@ function Race({ d, status }) {
   </Module>;
 }
 
+/** A team on a bye this round: one side, no opponent, "Bye" where the win chance would be. */
+function ByeRow({ t, next }) {
+  return <li><Link href={franchiseOf(t.id) ? `/team/${franchiseOf(t.id)}` : "/standings"} class="game bye">
+    <div class="side a lead"><span class="hp-seed">{t.rank}</span><Avs team={t} />
+      <span class="who"><span class="g-name">{t.name}</span><span class="g-meta"><span class="rec">{rec(t.w, t.l, t.t)}</span><span class="user">@{t.username}</span></span></span>
+      <span class="pts"><span class="bye-mark"><Shield filled size={18} /></span></span></div>
+    <div class="mid share"><span class="lbl">Bye · into the {next}</span></div>
+  </Link></li>;
+}
+
+/** The championship bracket, round by round: seeds (the standings rank), winners in gold, sides not set yet named. */
+function Bracket({ d }) {
+  const rounds = bracketRounds(d);
+  if (!rounds.length) return null;
+  const check = bracketAgrees(d.bracket, d.teams, d.league.settings.playoff_teams ?? 6);
+  const start = d.league.settings.playoff_week_start;
+  const firstByes = playoffWeek(d, start)?.byes ?? [];
+  const Seat = ({ s, won, lost }) => s.team ? <span class={`bk-seat${won ? " won" : ""}${lost ? " lost" : ""}`}><span class="hp-seed">{s.team.rank}</span><Avatar team={s.team} size={24} /><span class="bk-name">{s.team.name}</span></span>
+    : <span class="bk-seat tbd"><span class="hp-seed" /><span class="bk-ph" aria-hidden="true" /><span class="bk-name">{rounds.length > 1 ? `${s.from} of the round before` : "To be set"}</span></span>;
+  return <Module title="Bracket" meta={check.ok ? "Seeds from the standings" : "Sleeper's bracket differs from the bylaws"} id="bracket">
+    <ol class="bk">{rounds.map((r) => <li key={r.round} class="bk-round">
+      <h3 class="bk-h"><span class="label">{r.label}</span><span class="bk-wk">Week {r.week}</span></h3>
+      <ul class="bk-games">
+        {r.round === 1 ? firstByes.map((t) => <li key={`bye-${t.id}`} class="bk-game"><Link href="/standings" class="bk-link bye"><Seat s={{ team: t }} /><span class="bk-bye"><Shield filled size={14} />Bye</span></Link></li>) : null}
+        {r.games.map((g) => <li key={g.m} class="bk-game"><Link href="/standings" class="bk-link">
+          <Seat s={g.a} won={g.winner != null && g.winner === g.a.team?.id} lost={g.winner != null && g.winner !== g.a.team?.id} /><span class="bk-v" aria-hidden="true">v</span>
+          <Seat s={g.b} won={g.winner != null && g.winner === g.b.team?.id} lost={g.winner != null && g.winner !== g.b.team?.id} />
+        </Link></li>)}
+      </ul></li>)}</ol>
+    <p class="note">{check.ok ? "Bylaws: seeds 1 and 2 on a bye; after the quarterfinals, 1 plays the lowest seed left and 2 the highest." : `Sleeper's bracket has ${check.sleeperIn.map((id) => d.byId[id]?.name).join(", ")} in place of ${check.bylawsIn.map((id) => d.byId[id]?.name).join(", ")}; the commissioner re-seeds it by hand.`}</p>
+  </Module>;
+}
+
 function ShareWeek({ w }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
@@ -260,7 +298,7 @@ export function Scores({ params }) {
   const d0 = live && w ? viewOf(w) : null;
   const starterIds = d0 ? d0.matchups.flat().flatMap((s) => s.starters.filter(real).map((x) => x.id)) : [];
   useEffect(() => { if (starterIds.length) ensurePlayers(starterIds); }, [w, starterIds.length]);
-  useEffect(() => { if (live && w && w !== live.shown) ensureWeekProjections(w); }, [w, live?.shown]);
+  useEffect(() => { if (live && w && (w !== live.shown || !live.inProgress)) ensureWeekProjections(w); }, [w, live?.shown, live?.inProgress]);
   if (!live) {
     if (leagueError.value) return <Failed title="Couldn't reach Sleeper">Trying again every minute. <button class="link-button" onClick={refresh}>Retry now</button></Failed>;
     return <div class="home"><div class="wkhead"><h1 class="wk-title">Scores</h1></div><Skeleton /><Loading label="Loading scores" /></div>;
@@ -271,19 +309,28 @@ export function Scores({ params }) {
   const d = d0;
   if (!d) return <div class="home"><WeekBar w={w} current={live.current} last={last} /><Skeleton /><span class="sr-only" role="status">Loading week {w}</span></div>;
   const status = weekStatus(d);
-  const fc = w === live.shown && (status === "live" || status === "soon") ? liveForecast.value : null;
+  const fcAll = w === live.shown && (status === "live" || status === "soon") ? liveForecast.value : null;
+  // Playoff weeks: only the championship bracket's games (indexes into d.matchups, so sheet links still work).
+  const pw = playoffWeek(d, w);
+  const idx = pw ? pw.games : d.matchups.map((_, i) => i);
+  const pairs = idx.map((i) => d.matchups[i]);
+  const fc = fcAll ? idx.map((i) => fcAll[i] ?? null) : null;
+  const playoffs = w >= (live.league.settings.playoff_week_start ?? 99) || live.completed >= live.lastRegular;
   // Every side's score this season, this week included, to rank the week's high score.
   const seasonScores = [...Object.entries(live.weeks).filter(([k]) => Number(k) !== w).flatMap(([, pairs]) => pairs.flat().map((s) => s.points)), ...d.matchups.flat().map((s) => s.points)];
-  const leaderProj = w === live.shown ? (fc ? new Map(fc.flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => [r.id, r.projection])))) : null) : pastProj.value[w] ?? null;
+  const leaderProj = fc ? (new Map(fc.filter(Boolean).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => [r.id, r.projection]))))) : pastProj.value[w] ?? null;
   return <div class="home">
-    <WeekBar w={w} current={live.current} status={status} last={last} />
-    {d.matchups.length ? <>
-      <Pulse d={d} w={w} status={status} fc={fc} seasonScores={seasonScores} />
-      <ul class="games">{d.matchups.map((g, i) => <Game key={i} g={g} i={i} w={w} status={status} f={fc?.[i] ?? null} />)}</ul>
+    <WeekBar w={w} current={live.current} status={status} last={last} round={pw?.label} />
+    {pairs.length ? <>
+      <Pulse d={d} w={w} status={status} fc={fc} seasonScores={seasonScores} pairs={pairs} idx={idx} />
+      <ul class="games">
+        {pairs.map((g, k) => <Game key={idx[k]} g={g} i={idx[k]} w={w} status={status} f={fc?.[k] ?? null} />)}
+        {pw?.byes.map((t) => <ByeRow key={`bye-${t.id}`} t={t} next={pw.round + 1 === pw.rounds ? "championship" : "semifinals"} />)}
+      </ul>
       {status === "final" ? <ShareWeek w={w} /> : null}
-      {status === "soon" ? null : <Leaders d={d} w={w} proj={leaderProj} />}
+      {status === "soon" ? null : <Leaders pairs={pairs} w={w} proj={leaderProj} />}
     </> : <Empty title={`No games in week ${w}.`} />}
-    {w === live.shown ? <Race d={live} status={status} /> : null}
+    {playoffs ? <Bracket d={d} /> : w === live.shown ? <Race d={live} status={status} /> : null}
     {params?.m != null ? <MatchupSheet d={d} w={w} m={Number(params.m)} status={status} /> : null}
   </div>;
 }

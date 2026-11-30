@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { historyFromData } from "../history.js";
-import { ranksBy, teamWeeks, rivalry, teamSeasons, rivalsOf, teamRecords, weekPulse, weekLeaders } from "../derive.js";
+import { ranksBy, teamWeeks, rivalry, teamSeasons, rivalsOf, teamRecords, weekPulse, weekLeaders, playoffWeek, bracketRounds } from "../derive.js";
 
 // A three-team league, hand-built so every number below can be checked by eye.
 const tiny = {
@@ -157,4 +157,26 @@ describe("weekPulse and weekLeaders", () => {
   });
   it("has no tightest game once every chance is decided", () => expect(weekPulse(pairs, [{ win: [1, 0], sides: [] }]).tightest).toBeNull());
   it("ranks starters by points", () => expect(weekLeaders(pairs, 3).map((x) => [x.id, x.team.id])).toEqual([["e", 3], ["f", 4], ["a", 1]]));
+});
+
+describe("playoffWeek and bracketRounds", () => {
+  const T = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, { id, name: `T${id}` }]));
+  const side = (id) => ({ team: T[id], points: 0, starters: [] });
+  const bracket = [{ m: 1, r: 1, t1: 3, t2: 6 }, { m: 2, r: 1, t1: 4, t2: 5 }, { m: 3, r: 2, t1: 1, t2: null }, { m: 4, r: 2, t1: 2, t2: null },
+    { m: 5, r: 2, p: 5, t1: null, t2: null }, { m: 6, r: 3, p: 1, t1: null, t2: null, t1_from: { w: 3 }, t2_from: { w: 4 } }, { m: 7, r: 3, p: 3, t1_from: { l: 3 }, t2_from: { l: 4 } }];
+  const d = { league: { settings: { playoff_week_start: 15 } }, bracket, byId: T, matchups: [[side(3), side(6)], [side(7), side(8)], [side(4), side(5)]] };
+  it("keeps the bracket's games and finds the byes in round 1", () => {
+    const p = playoffWeek(d, 15);
+    expect(p).toMatchObject({ round: 1, rounds: 3, label: "Quarterfinals", games: [0, 2] });
+    expect(p.byes.map((t) => t.id)).toEqual([1, 2]);
+  });
+  it("is null in the regular season and before Sleeper sets a round", () => {
+    expect(playoffWeek(d, 14)).toBeNull();
+    expect(playoffWeek({ ...d, matchups: [[side(7), side(8)]] }, 17)).toBeNull();
+  });
+  it("lists rounds with placeholders for sides not set yet, leaving placement games out", () => {
+    const r = bracketRounds(d);
+    expect(r.map((x) => [x.label, x.week, x.games.length])).toEqual([["Quarterfinals", 15, 2], ["Semifinals", 16, 2], ["Championship", 17, 1]]);
+    expect(r[1].games[0]).toMatchObject({ a: { team: T[1] }, b: { from: "Winner" } });
+  });
 });

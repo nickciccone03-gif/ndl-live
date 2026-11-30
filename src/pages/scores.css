@@ -236,3 +236,30 @@
   .home .av-sm, .home .av-xs { display: none; } .home .av-lg { display: block; }
   .home .gt-av { display: none; } .home .gt-avl { display: block; }
 }
+
+/* Playoff weeks: the round under the week title, bye rows and the bracket strip. */
+.home .wk-round { display: block; margin-top: 4px; font: 700 13px/1 var(--f-board); letter-spacing: .12em; color: var(--gold); }
+.home .game.bye .bye-mark { display: grid; place-items: center; min-height: 34px; }
+.home .bk { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.home .bk-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--s-1); padding-bottom: 4px; border-bottom: 1px solid var(--line-2); }
+.home .bk-h .label { color: var(--gold); }
+.home .bk-wk { font: var(--t-sub); color: var(--ink-3); }
+.home .bk-games { list-style: none; margin: 0; padding: 0; }
+.home .bk-game { border-bottom: 1px solid var(--line); }
+.home .bk-link { display: flex; flex-direction: column; gap: 2px; padding: 6px var(--s-1); color: var(--ink); }
+.home .bk-link:hover { background: var(--surface-1); }
+.home .bk-seat { display: grid; grid-template-columns: 14px 24px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 32px; }
+.home .bk-name { min-width: 0; font: 600 15px/1.2 var(--f-plate); color: var(--ink-2); overflow-wrap: break-word; }
+.home .bk-seat.won .bk-name { color: var(--gold-hi); }
+.home .bk-seat.lost .bk-name { color: var(--ink-3); }
+.home .bk-seat.tbd .bk-name { font: var(--t-sub); color: var(--ink-3); }
+.home .bk-ph { width: 24px; height: 24px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); }
+.home .bk-link.bye { flex-direction: row; align-items: center; justify-content: space-between; }
+.home .bk-v { display: none; }
+.home .bk-bye { display: inline-flex; align-items: center; gap: 6px; padding-right: var(--s-1); font: 700 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+@media (min-width: 1000px) {
+  .home .bk-link { flex-direction: row; align-items: center; gap: var(--s-4); padding: 6px var(--s-2); }
+  .home .bk-link .bk-seat { flex: 1; min-width: 0; }
+  .home .bk-v { display: block; flex: none; font: 700 13px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .home .bk-link.bye .bk-seat { flex: 1; }
+}

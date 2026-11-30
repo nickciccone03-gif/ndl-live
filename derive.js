@@ -335,3 +335,37 @@ export function weekLeaders(pairs, n = 5) {
   return pairs.flat().flatMap((s) => s.starters.filter((x) => x.id && x.id !== "0").map((x) => ({ id: x.id, points: x.points, team: s.team })))
     .sort((a, b) => b.points - a.points).slice(0, n);
 }
+
+// ---- Homepage in playoff weeks (DESIGN.md 12): only the championship bracket's games, byes and a bracket strip. ----
+
+const mainBracket = (bracket) => (bracket ?? []).filter((g) => g.p == null || g.p === 1);
+const roundName = (r, rounds) => r === rounds ? "Championship" : r === rounds - 1 ? "Semifinals" : "Quarterfinals";
+
+/**
+ * A playoff week of the championship bracket: its round, the matchup indexes (into `d.matchups`) of the bracket's
+ * games, and the teams on a bye. Null before the playoffs, or when Sleeper hasn't set this round's teams yet (the
+ * page then shows every game).
+ */
+export function playoffWeek(d, w) {
+  const start = d.league.settings.playoff_week_start;
+  if (!start || w < start) return null;
+  const main = mainBracket(d.bracket), rounds = Math.max(0, ...main.map((g) => g.r));
+  const round = w - start + 1;
+  if (!rounds || round > rounds) return null;
+  const teams = new Set(main.filter((g) => g.r === round).flatMap((g) => [g.t1, g.t2]).filter((id) => id != null));
+  const games = d.matchups.map((p, i) => p.some((s) => teams.has(s.team.id)) ? i : null).filter((i) => i != null);
+  // A bye: a team placed straight into the next round (no from-link), when this round isn't the last.
+  const byes = mainBracket(d.bracket).filter((g) => g.r === round + 1).flatMap((g) => [g.t1_from ? null : g.t1, g.t2_from ? null : g.t2]).filter((id) => id != null && !teams.has(id));
+  if (!games.length && !byes.length) return null;
+  return { round, rounds, label: roundName(round, rounds), games, byes: byes.map((id) => d.byId[id]).filter(Boolean) };
+}
+
+/** The championship bracket as rounds of games; a side not set yet says where it comes from. */
+export function bracketRounds(d) {
+  const main = mainBracket(d.bracket), rounds = Math.max(0, ...main.map((g) => g.r));
+  const side = (id, from) => id != null ? { team: d.byId[id] ?? null } : { from: from ? (from.w != null ? "Winner" : "Loser") : "Winner" };
+  return Array.from({ length: rounds }, (_, i) => i + 1).map((r) => ({
+    round: r, label: roundName(r, rounds), week: d.league.settings.playoff_week_start + r - 1,
+    games: main.filter((g) => g.r === r).sort((a, b) => a.m - b.m).map((g) => ({ m: g.m, a: side(g.t1, g.t1_from), b: side(g.t2, g.t2_from), winner: g.w ?? null })),
+  }));
+}
