@@ -43,7 +43,9 @@ live.forEach((m, i) => {
 });
 const liveFinals = d.inProgress ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
 const t0 = performance.now();
-const f = seasonForecast(d, H, players, projByWeek, schedule, { liveFinals });
+// Each side's spread over what it still has to play, as the site passes it (store.js).
+const liveSd = liveFinals ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, Math.sqrt(Math.max(0, live[i].sides[k].variance))]))) : null;
+const f = seasonForecast(d, H, players, projByWeek, schedule, { liveFinals, liveSd });
 console.log(`season forecast in ${(performance.now() - t0).toFixed(0)} ms, spread ${f.spread.spread} (${f.spread.basis}), results weight ${f.weight.toFixed(2)}`);
 for (const t of [...f.teams].sort((a, b) => a.rank - b.rank)) {
   const name = d.teams.find((x) => x.id === t.id).name;
@@ -52,6 +54,13 @@ for (const t of [...f.teams].sort((a, b) => a.rank - b.rank)) {
 const sum = (k) => f.teams.reduce((n, t) => n + t[k], 0);
 console.log(`sums: playoffs ${sum("playoffs").toFixed(3)}, byes ${sum("bye").toFixed(3)}, finals ${sum("final").toFixed(3)}, titles ${sum("title").toFixed(3)}`);
 if (Math.abs(sum("playoffs") - 6) > 1e-6 || Math.abs(sum("bye") - 2) > 1e-6 || Math.abs(sum("title") - 1) > 1e-6 || Math.abs(sum("final") - 2) > 1e-6) bad++;
+// A bigger live final must never lower a team's title odds (beyond simulation noise): the live-week bug of 2026-11-29.
+if (liveFinals) for (const t of d.teams) {
+  const more = new Map(liveFinals); more.set(t.id, liveFinals.get(t.id) + 30);
+  const g = seasonForecast(d, H, players, projByWeek, schedule, { liveFinals: more, liveSd, runs: 5000 });
+  const was = f.teams.find((x) => x.id === t.id).title, now = g.teams.find((x) => x.id === t.id).title;
+  if (now < was - 0.02) { console.log(`  ${t.name}: title ${(was * 100).toFixed(1)}% fell to ${(now * 100).toFixed(1)}% with 30 more live points`); bad++; }
+}
 const h = hindsight(d, players);
 for (const t of d.teams) {
   const x = h[t.id];

@@ -170,7 +170,8 @@ effect(() => {
   // Each side's spread over what it still has to play (the matchup forecast's variance), for the live week.
   const liveSd = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, Math.sqrt(Math.max(0, live[i].sides[k].variance))]))) : null;
   const nextBase = JSON.stringify([d.completed, !!H, null]);
-  const nextLive = liveFinals ? JSON.stringify([d.completed, !!H, [...liveFinals].map(([id, v]) => [id, Math.round(v)])]) : nextBase;
+  // The key moves with a live final changing by a point, or a side's remaining spread by a point (a game ending).
+  const nextLive = liveFinals ? JSON.stringify([d.completed, !!H, [...liveFinals].map(([id, v]) => [id, Math.round(v), Math.round(liveSd.get(id) ?? 0)])]) : nextBase;
   if (nextBase !== baseKey) { baseKey = nextBase; baseOdds.value = null; simulate(nextBase, d, inp, P, null); }
   if (nextLive !== liveKey) { const fresh = liveKey === null || !liveKey.startsWith(nextBase.slice(0, -5)); liveKey = nextLive; if (fresh) seasonOdds.value = null; simulate(nextLive, d, inp, P, liveFinals, liveSd); }
 });
