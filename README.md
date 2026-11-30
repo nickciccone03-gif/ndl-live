@@ -40,3 +40,13 @@ SITE_URL=https://your-domain/ npm run build
 ```
 
 With `SITE_URL` set, the built pages (the app and the `bylaws.html` and `history.html` stubs) get an absolute `og:image`, `og:url` and `twitter:image`; chat apps show no card without them. The build also writes `dist/404.html`, which sends a mistyped path to the app's "No page here". The host serves `dist/` as is; it must build `dist/` itself, so the repository root can't be served directly.
+
+## Publishing (GitHub Pages)
+
+`.github/workflows/pages.yml` runs on every push to `main` (or by hand): `npm ci`, `npm test`, a build with `SITE_URL`, then it publishes `dist/`.
+
+Before the first push of this site to `main`:
+1. In Settings → Pages, set the source to **GitHub Actions**. Pages otherwise serves the branch as stored, and the unbuilt `index.html` is a blank page.
+2. Optionally set the repository variable `SITE_URL` to the custom domain (for example `https://ndl.example/`) and add the domain in Settings → Pages. Without it, the build uses `https://<owner>.github.io/<repo>/`.
+
+Merging `redesign` into `main` and pushing is the deploy.
