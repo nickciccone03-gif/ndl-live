@@ -1,0 +1,29 @@
+.team-link { color: inherit; }
+.team-link:hover { color: var(--gold-hi); }
+
+.avatar { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 999px; overflow: hidden;
+  background: var(--surface-3); box-shadow: 0 0 0 1px var(--line-2); }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar-fallback { font-family: var(--f-board); font-weight: 800; color: var(--gold); letter-spacing: 0; }
+
+.shield { flex: none; fill: none; stroke: var(--gold); stroke-width: 2; }
+.shield.filled { fill: var(--gold); }
+
+.tug { position: relative; display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-3); }
+.tug-a { background: var(--gold-hi); transition: width 600ms var(--ease-out); }
+.tug-b { flex: 1; background: var(--gold-lo); }
+.tug-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bg); }
+.tug.empty .tug-mid { background: var(--line-2); }
+
+.status-tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--line-2);
+  font: 700 13px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.status-tag.live { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.status-tag.live .live-dot { background: var(--gold-ink); width: 6px; height: 6px; }
+.status-tag.final { color: var(--ink); }
+
+.segments { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line); }
+.segment { display: grid; place-items: center; min-height: 44px; padding: 0 var(--s-4); border-radius: var(--r-control); color: var(--ink-2);
+  font: 700 15px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.segment[aria-current="page"] { background: var(--gold); color: var(--gold-ink); }
+
+.result-w { color: var(--win); } .result-l { color: var(--loss); }

@@ -1,0 +1,55 @@
+.picker { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s-2); align-items: center; }
+.picker .button { grid-column: 1 / -1; }
+.picker .button:disabled { opacity: .45; }
+.picker select { width: 100%; }
+@media (min-width: 900px) { .picker { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; } .picker .button { grid-column: auto; } }
+
+/* The grid scrolls inside its box; the page never scrolls sideways. */
+.grid-wrap { overflow-x: auto; border-top: 2px solid var(--gold); }
+.grid-wrap:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.rgrid { border-collapse: separate; border-spacing: 0; font: var(--t-cell); font-size: 12px; }
+.rgrid th, .rgrid td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; }
+/* Only the name column sticks: the grid scrolls sideways in its box, the page scrolls it vertically. */
+.rgrid thead th { position: relative; height: 44px; min-width: 52px; background: var(--surface-2); } /* relative: holds the hidden labels inside the scroll box */
+.rgrid thead th .avatar { margin: 0 auto; }
+.rgrid .corner, .rgrid tbody th { position: sticky; left: 0; z-index: 2; background: var(--surface-2); }
+.rgrid .corner { z-index: 3; }
+.rgrid tbody th { text-align: left; min-width: 132px; }
+.rowname { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s-2); color: var(--ink); font-weight: 600; white-space: nowrap; }
+.gcell { display: grid; place-items: center; width: 52px; height: 44px; font: 700 14px/1 var(--f-board); color: var(--ink-2); }
+.gcell:hover { background: var(--surface-1); }
+.gcell.up { color: var(--win); }
+.gcell.down { color: var(--loss); }
+.rgrid .self { background: repeating-linear-gradient(135deg, var(--surface-1), var(--surface-1) 4px, var(--bg) 4px, var(--bg) 8px); }
+
+/* Rivalry page */
+.rv-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-3); margin-bottom: var(--s-3); }
+.rv-side { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); text-align: center; min-height: 44px; color: var(--ink); }
+.rv-n { font: 700 16px/1.2 var(--f-plate); text-wrap: balance; }
+.rv-score { display: flex; align-items: baseline; gap: var(--s-2); font: var(--t-score-xl); color: var(--gold-hi); position: relative; }
+.rv-score .dash { color: var(--ink-3); font-size: 40px; }
+.rv-t { position: absolute; left: 0; right: 0; top: 100%; text-align: center; font: var(--t-sub); color: var(--ink-2); }
+.rv-tug { margin-bottom: var(--s-6); }
+.rv-facts { width: 100%; border-collapse: collapse; table-layout: fixed; font: var(--t-cell); }
+.rv-facts th, .rv-facts td { height: 48px; padding: 0 6px; border-bottom: 1px solid var(--line); text-align: right; }
+.rv-facts thead th { height: 40px; font: var(--t-label); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-facts tbody th { font-weight: 500; color: var(--ink-2); }
+.rv-facts td { font: 700 18px/1.1 var(--f-board); color: var(--ink); }
+.rv-facts td.small { font: 600 12px/1.25 var(--f-text); }
+.rv-facts td.cur { font: 600 14px/1.25 var(--f-text); color: var(--gold-hi); }
+.rv-facts .l { text-align: left; }
+
+.meet { list-style: none; margin: 0; padding: 0; }
+.meet-row { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.meet-row .board-num { font-size: 22px; font-weight: 800; }
+
+.log-year + .log-year { margin-top: var(--s-4); }
+.log-y { margin: 0 0 var(--s-1); font-size: 20px; font-weight: 800; color: var(--gold); }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { display: grid; grid-template-columns: minmax(0, 1fr) 76px 16px 76px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--line); }
+.lp { text-align: right; font-size: 18px; font-weight: 700; color: var(--ink-3); }
+/* The first team's score carries the result: green for a win, red for a loss. */
+.log li.W .lp.mine { color: var(--win); }
+.log li.L .lp.mine { color: var(--loss); }
+.log li.T .lp.mine { color: var(--ink); }
+.ld { text-align: center; color: var(--ink-3); }

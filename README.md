@@ -1,13 +1,54 @@
 # NDL Central
 
-Live scoreboard for The NDL: this week's matchups (tap one for both lineups), standings with the league's tiebreakers, and the next rookie draft's order race.
+The league site for The NDL: live scores and matchups, standings with the league's tiebreakers, the draft race, eleven years of history from MyFantasyLeague, and the bylaws. The redesign plan ("Night Game") is in [DESIGN.md](DESIGN.md).
 
-It's a static page. Everything comes from the public [Sleeper API](https://docs.sleeper.com/) in the visitor's browser and refreshes every minute; there's no server, key or build step.
+It's a static site. Live data comes from the public [Sleeper API](https://docs.sleeper.com/) in each visitor's browser; history comes from MFL through the scripts below into `data/history.json`. There's no server and no key.
 
-- `index.html`: the page
-- `standings.js`: Sleeper loading, standings, tiebreaks and the draft race (no DOM)
-- `check.mjs`: `node check.mjs [leagueId]` prints the same numbers from live data
+## Commands
 
-Another Sleeper league: add `?league=<id>` to the URL.
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run build          # writes the whole site to dist/
+npm run preview        # serves dist/ at http://localhost:4173
+npm test               # vitest: derive.js cases and real-data cross-checks
+npm run check          # live standings, history and forecast numbers, with their self-checks
+npm run gate           # builds, then checks every route at 320/393/768/1280: no sideways scroll, 44px taps, no errors; screenshots to .screens/
+npm run pull:mfl       # saves MFL exports to .cache/mfl (slow: MFL rate-limits)
+npm run build:history  # rebuilds data/history.json from .cache/mfl
+node scripts/make-og.mjs  # redraws the link-preview card and home-screen icon from the logo
+```
 
-Standings rules: win %, then record among the tied teams, then points scored, then all-play win %. Draft order: potential points, lowest first; the runner-up picks 11th and the champion 12th.
+**Publishing:** the site is `dist/` after `npm run build`. It uses relative paths and hash routes (`#/standings`), so it works at a domain root or under a subpath with no rewrite rules. Nothing is deployed until the owner says so; the `main` branch is what GitHub Pages serves today.
+
+## Layout
+
+- `index.html`, `src/`: the app (Vite + Preact). `src/store.js` holds the live league (polled every minute and when the tab comes back) and history (loaded once).
+- `standings.js`: Sleeper loading, standings and tiebreaks, the draft race, matchup pairing, player names. No DOM, so `check.mjs` runs it in node.
+- `history.js`: league history from `data/history.json` plus the live Sleeper season. No DOM.
+- `data/managers.json`: each MFL franchise's Sleeper roster today.
+- `public/`: the logo and redirects from the old `history.html` and `bylaws.html` links.
+
+Another Sleeper league: add `?league=<id>` before the `#`. History is only kept for The NDL.
+
+## Building for the public domain
+
+Build with the site's address so link previews work in group chats:
+
+```
+SITE_URL=https://your-domain/ npm run build
+```
+
+With `SITE_URL` set, the built pages (the app and the `bylaws.html` and `history.html` stubs) get an absolute `og:image`, `og:url` and `twitter:image`; chat apps show no card without them. The build also writes `dist/404.html`, which sends a mistyped path to the app's "No page here". The host serves `dist/` as is; it must build `dist/` itself, so the repository root can't be served directly.
+
+## Publishing (GitHub Pages)
+
+`.github/workflows/pages.yml` runs on every push to `main` (or by hand): `npm ci`, `npm test`, a build with `SITE_URL`, then it publishes `dist/`.
+
+Before the first push of this site to `main`:
+1. In Settings → Pages, set the source to **GitHub Actions**. Pages otherwise serves the branch as stored, and the unbuilt `index.html` is a blank page.
+2. In Settings → Pages, set the custom domain to `norristowndynasty.com` and turn on Enforce HTTPS once the certificate is issued. The workflow builds for `https://norristowndynasty.com/`; a repository variable `SITE_URL` overrides that.
+
+Merging `redesign` into `main` and pushing is the deploy. Do it right after switching the source: GitHub's docs don't say whether the branch-built site stays up between the switch and the first Actions deploy, so keep that gap to the minute or two the workflow takes. GitHub also recommends a protection rule on the `github-pages` environment (Settings → Environments) so only `main` can deploy.
+
+After a deploy, check: the Actions run, the live page, `bylaws.html#trades` landing on the trades section, the absolute `og:url` in the served HTML, and a mistyped path reaching "No page here".

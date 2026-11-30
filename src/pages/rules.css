@@ -1,0 +1,48 @@
+
+.rules-toc { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--gutter)) var(--s-4); padding: var(--s-2) var(--gutter); background: rgba(7, 6, 5, .94); border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.rules-toc::-webkit-scrollbar { display: none; }
+.rules-toc a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-control); border: 1px solid var(--line-2);
+  color: var(--ink-2); font: 700 14px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.rules-toc a:hover { color: var(--ink); }
+.rules-toc a.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+
+.bylaws .title { margin-bottom: var(--s-5); }
+.bylaws section { margin-top: var(--s-6); }
+.bylaws .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-bottom: var(--s-2); margin-bottom: var(--s-2);
+  background: linear-gradient(var(--line-2), var(--line-2)) left bottom / 100% 1px no-repeat,
+    linear-gradient(to right, var(--line-2) 1px, transparent 1px) left bottom / 10% 6px repeat-x; }
+.bylaws .head h2 { margin: 0; font: var(--t-h2); color: var(--ink); }
+.copy-link { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px;
+  border-radius: var(--r-control); color: var(--ink-3); }
+.copy-link:hover { color: var(--gold-hi); }
+.copy-link:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.copied { font: 700 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); padding-right: 4px; }
+
+.bylaws .body { max-width: 68ch; font: var(--t-body); color: var(--ink); }
+.bylaws .body p { margin: var(--s-3) 0; }
+.bylaws .body h3 { margin: var(--s-5) 0 var(--s-2); font: 600 17px/1.2 var(--f-plate); color: var(--gold); }
+.bylaws .body strong { color: var(--gold-hi); font-weight: 600; }
+.bylaws .body ul, .bylaws .body ol { margin: var(--s-3) 0; padding-left: 22px; }
+.bylaws .body li { margin: 6px 0; }
+
+.bylaws .facts { display: table; width: 100%; border-collapse: collapse; margin: var(--s-3) 0; font: var(--t-cell); border-top: 2px solid var(--gold); }
+.bylaws .facts th, .bylaws .facts td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.bylaws .facts th { background: var(--surface-2); color: var(--ink-2); font: var(--t-label); letter-spacing: .06em; text-transform: uppercase; }
+.bylaws .facts td.n { text-align: right; white-space: nowrap; font: 700 16px/1.2 var(--f-board); color: var(--gold-hi); }
+.bylaws .facts tr:last-child td { border-bottom: 0; }
+
+/* The standings example: an inset on surface-1 with a hairline all round. */
+.bylaws .callout { margin: var(--s-4) 0; padding: var(--s-2) var(--s-4); background: var(--surface-1); border: 1px solid var(--line-2); border-radius: var(--r-control); }
+
+.signoff-shield { display: grid; place-items: center; margin-top: var(--s-7); }
+.bylaws .signoff { margin: var(--s-2) 0 0; text-align: center; font: 700 30px/1.1 var(--f-plate); color: var(--gold-hi); }
+
+@media (min-width: 900px) {
+  .rules { display: grid; grid-template-columns: 3fr 7fr; gap: var(--s-7); align-items: start; }
+  .rules-toc { top: 88px; flex-direction: column; overflow: visible; margin: 0; padding: 0; background: none; border: 0; backdrop-filter: none; }
+  .rules-toc a { place-items: center start; border-color: transparent; }
+  .rules-toc a.on { background: none; border-color: transparent; color: var(--gold); box-shadow: inset 2px 0 0 var(--gold); }
+  .bylaws .title { grid-column: 2; }
+}
