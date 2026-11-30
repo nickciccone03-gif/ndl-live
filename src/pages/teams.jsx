@@ -5,7 +5,7 @@ import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronRight, ChevronLeft, Share2 } from "lucide-preact";
-import { league, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast } from "../store.js";
+import { league, leagueError, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast } from "../store.js";
 import { useHashParams } from "../hash.js";
 import { pctLabel } from "./odds.jsx";
 import { assetLabel } from "./history.jsx";
@@ -52,74 +52,146 @@ function oddsOf(d, team) {
 }
 
 // ---- Index ----
+// One stacked list (DESIGN.md 11, Fable's design). The sort is a lens: every lens keeps the row skeleton (place,
+// avatar, team, supporting cells, one lead value on the right) and swaps what the cells hold. The lead is the sort key.
 
-const SORTS = [["standings", "Standings"], ["power", "Power"], ["alltime", "All-time"], ["titles", "Titles"], ["picks", "Picks"]];
+const p3 = (x) => x == null ? "—" : x.toFixed(3).replace(/^0/, "");
+const dash = (w, l, t) => `${w}–${l}${t ? `–${t}` : ""}`;
+const nil = (v) => v === "Out" || v === 0 || v === "—" || v == null;
+const Cell = ({ cls = "", v, children }) => <span class={`ti-cell ${cls}`}><span class={`v${nil(v) ? " nil" : ""}`}>{v ?? "—"}</span>{children}</span>;
+const Bar = ({ pct, mid }) => <span class={`bar${mid ? " mid" : ""}`}><i style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} /></span>;
+const Ticks = ({ rounds }) => <span class="ticks">{rounds.flatMap((n, r) => Array.from({ length: n }, (_, k) => <i key={`${r}-${k}`} class={r === 0 ? "r1" : ""} />))}</span>;
+const Shields = ({ n, size }) => n ? <span class="shields">{Array.from({ length: n }, (_, i) => <Shield key={i} filled size={size} />)}</span> : null;
+
+/** Everything a row can show for one franchise, from whichever sources have loaded. */
+function teamRow(fid, d, H, inv) {
+  const s = sources(fid), team = s.team, all = s.all;
+  const o = team ? seasonOdds.value?.teams.find((x) => x.id === team.id) : null;
+  const labels = team && d ? oddsOf(d, team) : null;
+  const game = team && d ? d.matchups.find((g) => g.some((x) => x.team.id === team.id)) : null;
+  const me = game?.find((x) => x.team.id === team.id), opp = game?.find((x) => x !== me);
+  const done = H ? H.seasons.filter((x) => !x.live) : [];
+  const held = team && inv ? inv[team.id].held : null;
+  const seasons = d ? futureSeasons(d) : [];
+  const per = held ? seasons.map((y) => ({ y, r: Array.from({ length: d.draftRounds ?? 4 }, (_, i) => held.filter((p) => p.season === y && p.round === i + 1).length) })) : null;
+  return { fid, team, m: s.m, all, name: team?.name ?? s.m?.name ?? fid, user: team?.username ?? s.m?.username ?? "",
+    last5: team && d ? teamWeeks(d.weeks, team.id).filter((w) => !w.bye).slice(-5) : [],
+    pfRank: team && d ? ranksBy(d.teams, "pf")[team.id] : null,
+    power: o?.power ?? null, powerRank: o?.rank ?? null, playoffP: o?.playoffs ?? null, labels,
+    opp: opp ?? null, me: me ?? null,
+    won: done.filter((x) => x.champion === fid).map((x) => x.year).sort(), lost: done.filter((x) => x.runnerUp === fid).map((x) => x.year).sort(),
+    per, nPicks: held?.length ?? null, firsts: held ? held.filter((p) => p.round === 1).length : null };
+}
+
+const streakOf = (t) => { const m = /^(\d+)([WLT])$/.exec(t?.streak ?? ""); return m ? { res: m[2], label: `${m[2]}${m[1]}` } : null; };
+const Pips = ({ weeks }) => <span class="pips" aria-label={`Last ${weeks.length}: ${weeks.map((w) => w.res).join(" ")}`}>{weeks.map((w) => <i key={w.week} class={w.res} />)}</span>;
+const Streak = ({ team }) => { const s = streakOf(team); return s ? <span class={`streak ${s.res}`}>{s.label}</span> : null; };
+
+const LENSES = {
+  standings: {
+    label: "Standings", needs: "league", note: "Bylaw order: win %, head-to-head, points, all-play.",
+    meta: (d) => d ? `Through week ${d.completed}${d.inProgress ? ` · week ${d.shown} live` : ""}` : "",
+    key: (r) => [r.team?.rank ?? 99], cut: (r, d) => r.team?.rank === (d?.league.settings.playoff_teams ?? 6), cutLabel: "Playoff line",
+    cols: (d) => [["PF", "d"], ["Last 5", "d l"], [d ? `Week ${d.shown}` : "This week", "d l"], ["Playoffs", ""], ["Record", "h-lead"]],
+    sub: (r) => r.team ? <><Pips weeks={r.last5} /><Streak team={r.team} /></> : null,
+    cells: (r, d) => [
+      <Cell key="pf" cls="d" v={r.team ? fx(r.team.pf, 0) : null}>{r.pfRank ? <span class="s">{ordinal(r.pfRank)}</span> : null}</Cell>,
+      <span key="f5" class="ti-cell d form-cell"><span class="form5">{r.last5.map((w) => <i key={w.week} class={w.res}>{w.res}</i>)}</span><Streak team={r.team} /></span>,
+      <span key="wk" class="ti-cell d">{r.opp ? <span class="ti-wk"><Avatar team={r.opp.team} size={24} /><span class="wk-opp">{r.opp.team.name}</span>
+        <span class={`wk-score${r.me.points > r.opp.points ? " up" : ""}`}><b>{fx(r.me.points, 1)}</b>–{fx(r.opp.points, 1)}</span></span> : null}</span>,
+      <Cell key="po" cls="aux meter" v={r.labels?.playoffs}><Bar pct={r.labels?.playoffs === "Out" ? 0 : r.labels?.playoffs === "100%" ? 100 : (r.playoffP ?? 0) * 100} /></Cell>,
+      <Cell key="lead" cls="ti-lead" v={r.team ? dash(r.team.w, r.team.l, r.team.t) : null}>{r.team ? <span class="s">{p3(r.team.pct)}</span> : null}</Cell>,
+    ],
+  },
+  power: {
+    label: "Power", needs: "league", note: "Power: expected points a week. Odds from 5,000 simulated seasons.",
+    meta: () => "5,000 simulated seasons",
+    key: (r) => [r.powerRank ?? 99, r.team?.rank ?? 99],
+    cols: () => [["Record", "d"], ["Playoffs", "d"], ["Bye", "d"], ["Title", ""], ["", "d"], ["Power", "h-lead"]],
+    sub: (r) => r.team ? <><b>{dash(r.team.w, r.team.l, r.team.t)}</b><span>{ordinal(r.team.rank)}</span></> : null,
+    cells: (r, d, ctx) => [
+      <Cell key="rec" cls="d" v={r.team ? dash(r.team.w, r.team.l, r.team.t) : null}>{r.team ? <span class="s">{ordinal(r.team.rank)}</span> : null}</Cell>,
+      <Cell key="po" cls="d" v={r.labels?.playoffs} />, <Cell key="bye" cls="d" v={r.labels?.bye} />, <Cell key="ti" cls="aux" v={r.labels?.title} />,
+      <span key="bar" class="ti-cell d meter"><Bar pct={r.power != null ? (r.power / ctx.maxPower) * 100 : 0} /></span>,
+      <Cell key="lead" cls="ti-lead" v={r.power != null ? fx(r.power, 1) : null} />,
+    ],
+  },
+  alltime: {
+    label: "All-time", needs: "history", note: "Regular-season win % since 2015. The tick marks .500.",
+    meta: (d, H) => H ? `Regular season, ${Math.min(...H.seasons.map((s) => s.year))}–${Math.max(...H.seasons.map((s) => s.year))}` : "",
+    key: (r) => [-(r.all?.pct ?? 0), -r.won.length],
+    cols: () => [["Record", "d"], ["Titles", "d l"], ["Finals", "d"], ["Playoffs", ""], ["", "d"], ["Win %", "h-lead"]],
+    sub: (r) => r.all ? <><b>{dash(r.all.w, r.all.l, r.all.t)}</b><Shields n={r.won.length} size={10} /></> : null,
+    cells: (r) => [
+      <Cell key="rec" cls="d" v={r.all ? dash(r.all.w, r.all.l, r.all.t) : null} />,
+      <span key="ti" class="ti-cell d l">{r.won.length ? <Shields n={r.won.length} size={14} /> : <span class="v nil">0</span>}</span>,
+      <Cell key="fin" cls="d" v={r.all?.finals} />, <Cell key="po" cls="aux" v={r.all?.playoffs} />,
+      <span key="bar" class="ti-cell d meter"><Bar pct={(r.all?.pct ?? 0) * 100} mid /></span>,
+      <Cell key="lead" cls="ti-lead" v={r.all ? p3(r.all.pct) : null} />,
+    ],
+  },
+  titles: {
+    label: "Titles", needs: "history", note: "Gold plate: won the title. Outline: lost the final.",
+    meta: (d, H) => H ? `${H.seasons.filter((s) => !s.live).length} finished seasons` : "",
+    key: (r) => [-r.won.length, -(r.all?.finals ?? 0), -(r.all?.pct ?? 0)],
+    cut: (r, d, next) => r.won.length > 0 && next && next.won.length === 0, cutLabel: "No titles yet",
+    cols: () => [["Won", "d l"], ["Lost the final", "d l"], ["Playoffs", "d"], ["Finals", ""], ["Titles", "h-lead"]],
+    sub: (r) => r.won.length + r.lost.length ? <span class="yrs">{r.won.map((y) => <span key={y} class="yr won">{y}</span>)}{r.lost.map((y) => <span key={y} class="yr lost">{y}</span>)}</span> : <span>—</span>,
+    cells: (r) => [
+      <span key="won" class="ti-cell d l"><span class="yrs">{r.won.length ? r.won.map((y) => <span key={y} class="yr won">{y}</span>) : <span class="v nil">—</span>}</span></span>,
+      <span key="lost" class="ti-cell d l"><span class="yrs">{r.lost.length ? r.lost.map((y) => <span key={y} class="yr lost">{y}</span>) : <span class="v nil">—</span>}</span></span>,
+      <Cell key="po" cls="d" v={r.all?.playoffs} />, <Cell key="fin" cls="aux" v={r.all?.finals} />,
+      <Cell key="lead" cls="ti-lead" v={r.all ? r.won.length : null} />,
+    ],
+  },
+  picks: {
+    label: "Picks", needs: "league", note: "Picks held for the next three drafts. Gold tick: a first-rounder.",
+    meta: (d) => d ? `${futureSeasons(d)[0]}–${futureSeasons(d)[2]} drafts, ${d.draftRounds ?? 4} rounds` : "",
+    key: (r) => [-(r.nPicks ?? 0), -(r.firsts ?? 0), r.team?.rank ?? 99],
+    cols: (d) => [...(d ? futureSeasons(d) : ["", "", ""]).map((y) => [y, "d l"]), ["Firsts", ""], ["Picks", "h-lead"]],
+    sub: (r) => r.per ? r.per.map((p) => <span key={p.y} class="kv"><i>’{p.y.slice(2)}</i><b>{p.r.reduce((a, b) => a + b, 0)}</b></span>) : null,
+    cells: (r) => [
+      ...(r.per ?? [{ y: "a", r: [] }, { y: "b", r: [] }, { y: "c", r: [] }]).map((p) => { const n = p.r.reduce((a, b) => a + b, 0);
+        return <span key={p.y} class="ti-cell d row"><span class={`v${n ? "" : " nil"}`}>{r.per ? n : "—"}</span><Ticks rounds={p.r} /></span>; }),
+      <Cell key="r1" cls="aux" v={r.firsts} />, <Cell key="lead" cls="ti-lead" v={r.nPicks} />,
+    ],
+  },
+};
 
 export function TeamsIndex() {
   useEffect(() => { ensureHistory(); ensureForecast(); }, [league.value?.completed]);
   const [params, setParams] = useHashParams();
-  const sort = SORTS.some(([k]) => k === params.get("sort")) ? params.get("sort") : "standings";
+  const sort = LENSES[params.get("sort")] ? params.get("sort") : "standings";
+  const L = LENSES[sort];
   const d = league.value, H = history.value;
   if (LEAGUE !== NDL_LEAGUE) return <><h1 class="title">Teams</h1><Empty title="Team pages are only kept for The NDL." /></>;
   const inv = d ? inventoryOf(d) : null;
-  const cards = FRANCHISES.map((fid) => {
-    const s = sources(fid);
-    const held = s.team && inv ? inv[s.team.id].held : null;
-    return { fid, ...s, odds: s.team && d ? oddsOf(d, s.team) : null, picks: held ? { n: held.length, firsts: held.filter((p) => p.round === 1).length } : null };
-  });
-  const key = {
-    standings: (c) => [c.team?.rank ?? 99],
-    power: (c) => [c.odds?.rank ?? 99, c.team?.rank ?? 99],
-    alltime: (c) => [-(c.all?.pct ?? 0), -(c.all?.titles ?? 0)],
-    titles: (c) => [-(c.all?.titles ?? 0), -(c.all?.finals ?? 0), -(c.all?.pct ?? 0)],
-    picks: (c) => [-(c.picks?.firsts ?? 0), -(c.picks?.n ?? 0), c.team?.rank ?? 99],
-  }[sort];
-  cards.sort((a, b) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
-  const note = { standings: "Standings order by the bylaws: win %, then head-to-head among tied teams, points, all-play.",
-    power: "Power: the Odds page's rating, from points scored and Sleeper projections.", alltime: "All-time regular-season win % since 2015.",
-    titles: "Titles, then title-game appearances.", picks: `Picks held in the ${d ? futureSeasons(d).join(", ") : "next three"} drafts, firsts first.` }[sort];
+  const rows = FRANCHISES.map((fid) => teamRow(fid, d, H, inv));
+  rows.sort((a, b) => { const x = L.key(a), y = L.key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+  const ctx = { maxPower: Math.max(1, ...rows.map((r) => r.power ?? 0)) };
+  const missing = L.needs === "league" ? !d && (leagueError.value ? "Couldn't reach Sleeper." : null) : !H && (historyError.value ? "Couldn't load league history." : null);
+  const loading = L.needs === "league" ? !d : !H;
   return <>
     <h1 class="title">Teams</h1>
     <div class="subnav"><Segments items={TEAM_TABS} label="Team views" /></div>
-    <div class="chips inline" role="group" aria-label="Sort teams">
-      {SORTS.map(([k, l]) => <button key={k} type="button" class="chip pressable" aria-pressed={k === sort} onClick={() => setParams(k === "standings" ? {} : { sort: k })}>{l}</button>)}
+    <div class="lens" role="group" aria-label="Sort teams">
+      {Object.entries(LENSES).map(([k, l]) => <button key={k} type="button" class="lens-tab pressable" aria-pressed={k === sort} onClick={() => setParams(k === "standings" ? {} : { sort: k })}>{l.label}</button>)}
+      <span class="lens-meta">{L.meta(d, H)}</span>
     </div>
-    {!d && !H ? <Loading label="Loading teams" /> : <ul class="team-cards">{cards.map((c) => <TeamCard key={c.fid} c={c} d={d} />)}</ul>}
-    <p class="note">{note}</p>
+    {missing ? <Failed title={missing} /> : loading ? <Loading label="Loading teams" /> : <ul class="ti" data-sort={sort}>
+      <li class="ti-cols" aria-hidden="true"><span class="h-team">Team</span>{L.cols(d).map(([h, c], i) => <span key={i} class={c}>{h}{c === "h-lead" ? " ↓" : ""}</span>)}</li>
+      {rows.map((r, i) => <Fragment key={r.fid}>
+        <li><Link href={`/team/${r.fid}`} class="ti-row pressable">
+          <span class="ti-pos board-num">{i + 1}</span>
+          <Avatar team={r.team ?? r.m} size={36} />
+          <span class="ti-who"><span class="ti-name">{r.name}</span><span class="ti-sub user">@{r.user}</span><span class="ti-sub by-lens">{L.sub(r)}</span></span>
+          {L.cells(r, d, ctx)}
+        </Link></li>
+        {L.cut?.(r, d, rows[i + 1]) ? <li class="ti-cut" aria-hidden="true"><span>{L.cutLabel}</span></li> : null}
+      </Fragment>)}
+    </ul>}
+    <p class="note">{L.note}</p>
   </>;
-}
-
-function TeamCard({ c, d }) {
-  const { fid, team, m, all, odds, picks } = c;
-  const name = team?.name ?? m?.name ?? fid, titles = all?.titles ?? 0;
-  const form = team && d ? teamWeeks(d.weeks, team.id).filter((w) => !w.bye).slice(-5) : [];
-  const pf = team && d ? ranksBy(d.teams, "pf")[team.id] : null;
-  const game = team && d ? d.matchups.find((g) => g.some((s) => s.team.id === team.id)) : null;
-  const me = game?.find((s) => s.team.id === team.id), opp = game?.find((s) => s !== me);
-  return <li><Link href={`/team/${fid}`} class="team-card pressable">
-    <span class="tc-head">
-      <span class="tc-rank board-num">{team?.rank ?? ""}</span>
-      <Avatar team={team ?? m} size={40} />
-      <span class="tc-who"><span class="tc-name">{name}</span><span class="tc-sub">@{team?.username ?? m?.username}</span></span>
-      {titles ? <span class="shields" aria-label={`${titles} title${titles === 1 ? "" : "s"}`}>{Array.from({ length: titles }, (_, i) => <Shield key={i} filled size={12} />)}</span> : <span />}
-    </span>
-    {team ? <span class="tc-facts">
-      <span><b class="board-num">{rec(team.w, team.l, team.t)}</b><span class="label">Record</span></span>
-      <span><b class="board-num">{fx(team.pf, 0)}</b><span class="label">PF · {ordinal(pf)}</span></span>
-      <span><b class="board-num">{odds ? `#${odds.rank}` : "—"}</b><span class="label">Power</span></span>
-      <span><b class="board-num">{odds?.playoffs ?? "—"}</b><span class="label">Playoffs</span></span>
-    </span> : null}
-    {team ? <span class="tc-form">
-      <span class="form" aria-label={`Last ${form.length}: ${form.map((w) => w.res).join(" ")}`}>{form.map((w) => <i key={w.week} class={w.res}>{w.res}</i>)}</span>
-      {team.streak ? <span class="tc-streak">{team.streak}</span> : null}
-      {opp ? <span class="tc-week">Wk {d.shown} vs {opp.team.name} <b class="board-num">{fx(me.points, 1)}–{fx(opp.points, 1)}</b></span> : null}
-    </span> : null}
-    <span class="tc-meta">
-      {all ? <span>All-time <b>{rec(all.w, all.l, all.t)}</b></span> : null}
-      {all ? <span><b>{all.playoffs}</b> playoffs</span> : null}
-      {picks ? <span><b>{picks.n}</b> pick{picks.n === 1 ? "" : "s"} · <b>{picks.firsts}</b> first{picks.firsts === 1 ? "" : "s"}</span> : null}
-    </span>
-  </Link></li>;
 }
 
 // ---- Team page modules ----

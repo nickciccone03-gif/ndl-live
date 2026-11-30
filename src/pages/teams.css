@@ -1,28 +1,125 @@
-/* Teams index: one card per franchise. */
-.team-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
-@media (min-width: 700px) { .team-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .team-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.team-card { display: flex; flex-direction: column; gap: var(--s-3); height: 100%; box-sizing: border-box; padding: var(--s-3) var(--s-4) var(--s-4);
-  border: 1px solid var(--line); border-top: 2px solid var(--gold-lo); border-radius: var(--r-object); background: var(--surface-1); color: var(--ink); }
-.team-card:hover { border-color: var(--line-2); border-top-color: var(--gold); }
-.tc-head { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); }
-.tc-rank { text-align: right; font-size: 22px; font-weight: 800; color: var(--ink-2); }
-.tc-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.tc-name { font: 600 17px/1.2 var(--f-plate); overflow-wrap: anywhere; }
-.tc-sub { font: var(--t-sub); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tc-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.tc-facts > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.tc-facts b { font-size: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; }
-.tc-facts .label { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
-.tc-form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); font: var(--t-sub); color: var(--ink-2); }
-.form { display: inline-flex; gap: 3px; }
-.form i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; font: 800 12px/1 var(--f-board); font-style: normal; background: var(--surface-3); color: var(--ink-2); }
-.form i.W { color: var(--win); } .form i.L { color: var(--loss); }
-.tc-streak { font: 700 13px/1 var(--f-board); letter-spacing: .06em; color: var(--ink); }
-.tc-week { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tc-week b { color: var(--gold-hi); font-size: 14px; }
-.tc-meta { display: flex; flex-wrap: wrap; gap: 4px var(--s-3); font: var(--t-sub); color: var(--ink-2); }
-.tc-meta b { color: var(--ink); font-weight: 600; }
+/* Teams index: one stacked list. The sort is a lens: every lens keeps the same row skeleton
+   (place, avatar, team, supporting cells, one lead value on the right) and swaps what the cells hold.
+   Only site tokens; nothing here is a raw colour. */
+
+/* ---- Lens tabs: the list's own header, sitting on its gold rule ---- */
+.lens { display: flex; align-items: flex-end; border-bottom: 2px solid var(--gold); }
+.lens-tab { all: unset; box-sizing: border-box; cursor: pointer; position: relative; flex: 1 1 auto; display: grid; place-items: center;
+  min-height: 44px; padding: 0 var(--s-1); color: var(--ink-2); font: 700 14px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.lens-tab:hover { color: var(--ink); }
+.lens-tab[aria-pressed="true"] { color: var(--gold-hi); }
+.lens-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--gold); }
+.lens-tab:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: -2px; }
+.lens-meta { display: none; }
+@media (max-width: 359px) { .lens-tab { font-size: 13px; letter-spacing: .03em; padding: 0 2px; } }
+
+/* ---- The list ---- */
+.ti { list-style: none; margin: 0; padding: 0; }
+.ti-cols, .ti-row { display: grid; grid-template-columns: 20px 36px minmax(0, 1fr) 52px 64px; column-gap: 10px; align-items: center; padding: 0 var(--s-1); }
+.ti-cols { height: 32px; background: var(--surface-2); color: var(--ink-2); font: 600 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.ti-cols > * { text-align: right; white-space: nowrap; }
+.ti-cols .h-team { grid-column: 1 / 4; text-align: left; padding-left: var(--s-1); }
+.ti-cols .h-lead { color: var(--ink); }
+.ti-row { min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.ti-row:hover { background: var(--surface-1); }
+.ti-row:hover .ti-name { color: var(--gold-hi); }
+.ti .d { display: none; }                 /* desktop-only cells */
+
+.ti-pos { text-align: right; font: 800 20px/1 var(--f-board); color: var(--ink-2); }
+.ti-who { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.ti-name { font: 600 16px/1.15 var(--f-plate); overflow-wrap: break-word; }
+.ti-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-height: 14px; font: var(--t-sub); line-height: 1; color: var(--ink-2); }
+.ti-sub b { font-weight: 600; color: var(--ink); }
+.ti-sub.user { display: none; }
+
+/* A cell: one value, one optional caption or bar under it. Right-aligned like the standings board. */
+.ti-cell { min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; }
+.ti-cell .v { font: 700 17px/1 var(--f-board); color: var(--ink); white-space: nowrap; }
+.ti-cell .s { font: var(--t-sub); line-height: 1; color: var(--ink-2); white-space: nowrap; }
+.ti-cell .v.nil, .ti-lead .v.nil { color: var(--ink-3); }
+.ti-lead .v { font: 800 28px/.9 var(--f-board); color: var(--gold-hi); }
+
+/* Bars: a 4px track, gold fill. .mid adds the .500 tick. */
+.ti .bar { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.ti .bar > i { display: block; height: 100%; border-radius: 2px; background: var(--gold); }
+.ti .bar.mid::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bg); }
+
+/* Last five as pips on a phone (W filled, L hollow) and as lettered tiles on desktop. */
+.ti .pips { display: inline-flex; gap: 3px; }
+.ti .pips i { width: 8px; height: 8px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--loss); }
+.ti .pips i.W { background: var(--win); box-shadow: none; }
+.ti .streak { font: 700 13px/1 var(--f-board); letter-spacing: .04em; }
+.ti .streak.W { color: var(--win); } .ti .streak.L { color: var(--loss); }
+.ti .form5 { display: inline-flex; gap: 3px; }
+.ti .form5 i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: var(--surface-2); font: 800 12px/1 var(--f-board); font-style: normal; }
+.ti .form5 i.W { color: var(--win); } .ti .form5 i.L { color: var(--loss); }
+
+/* Year plates: a title is a gold plate, a lost final an outlined one. */
+.ti .yrs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ti .yr { display: inline-grid; place-items: center; height: 20px; padding: 0 5px; border-radius: 3px; font: 700 12px/1 var(--f-board); letter-spacing: .04em; }
+.ti .yr.won { background: var(--gold); color: var(--gold-ink); }
+.ti .yr.lost { box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); }
+.ti .shields { display: inline-flex; gap: 2px; }
+
+/* Draft picks, one tick per pick, firsts in gold. */
+.ticks { display: inline-flex; gap: 2px; }
+.ticks i { width: 5px; height: 14px; border-radius: 1px; background: var(--line-2); }
+.ticks i.r1 { background: var(--gold); }
+.ti .kv { white-space: nowrap; } .ti .kv i { font-style: normal; color: var(--ink-3); margin-right: 3px; }
+
+/* The cut: reuse the standings playoff line. */
+.ti-cut { position: relative; height: 22px; background: linear-gradient(var(--gold), var(--gold)) left 50% / 100% 2px no-repeat; }
+.ti-cut span { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding-left: var(--s-2); background: var(--bg);
+  font: 700 11px/1 var(--f-board); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+
+@media (max-width: 359px) {
+  .ti-cols, .ti-row { grid-template-columns: 18px 32px minmax(0, 1fr) 46px 56px; column-gap: 8px; }
+  .ti-row > .avatar { width: 32px !important; height: 32px !important; }
+  .ti-name { font-size: 15px; } .ti-lead .v { font-size: 25px; }
+}
+
+/* ---- Desktop: the same list, with the supporting cells opened up ---- */
+@media (min-width: 1180px) {
+  .lens-tab { flex: none; padding: 0 var(--s-4); font-size: 15px; letter-spacing: .08em; }
+  .lens-tab:first-child { padding-left: var(--s-2); }
+  .lens-tab:first-child[aria-pressed="true"]::after { right: var(--s-2); left: 0; }
+  .lens-meta { display: block; margin-left: auto; padding-bottom: var(--s-3); font: var(--t-sub); color: var(--ink-2); }
+  .ti-row .d { display: flex; } .ti-cols .d { display: block; }
+  .ti-sub.by-lens { display: none; } .ti-sub.user { display: flex; }
+  .ti-cols, .ti-row { column-gap: var(--s-4); padding-left: var(--s-2); padding-right: var(--s-2); }
+  .ti-cols { height: 40px; font-size: 12px; }
+  .ti-cols .h-team { grid-column: 1 / 4; padding-left: 0; }
+  .ti-cols .l { text-align: left; }
+  .ti-row { min-height: 68px; padding-top: 10px; padding-bottom: 10px; }
+  .ti-row > .avatar { width: 44px !important; height: 44px !important; }
+  .ti-pos { font-size: 22px; }
+  .ti-name { font-size: 18px; }
+  .ti-cell .v { font-size: 20px; }
+  .ti-lead .v { font-size: 34px; }
+  .ti-cell.l { align-items: flex-start; text-align: left; }
+  .ti-cell.row { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s-3); }
+  .ti-cell.row .v { width: 22px; text-align: right; flex: none; }
+  .ti-cell.row .ticks { gap: 3px; } .ti-cell.row .ticks i { width: 7px; height: 18px; }
+  .ti-cell.meter { flex-direction: row; align-items: center; gap: var(--s-3); }
+  .ti-cell.meter .bar { height: 6px; border-radius: 3px; }
+  .ti-cell.meter .v { width: 48px; flex: none; }
+  .ti-cell.aux .bar { display: none; }
+  .ti-cell.aux.meter .bar { display: block; }
+
+  [data-sort="standings"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px 44px minmax(190px, 230px) 64px 150px minmax(190px, 1fr) 170px 84px; }
+  [data-sort="power"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px 44px minmax(190px, 270px) 88px 72px 72px 72px minmax(200px, 1fr) 84px; }
+  [data-sort="alltime"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px 44px minmax(190px, 270px) 88px 104px 72px 72px minmax(200px, 1fr) 84px; }
+  [data-sort="titles"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px 44px minmax(190px, 270px) minmax(200px, 1.3fr) minmax(150px, 1fr) 72px 72px 84px; }
+  [data-sort="picks"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px 44px minmax(190px, 270px) repeat(3, minmax(140px, 1fr)) 72px 84px; }
+
+  .ti .ti-wk { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); width: 100%; }
+  .ti .wk-opp { min-width: 0; overflow-wrap: break-word; font: var(--t-cell); line-height: 1.2; color: var(--ink-2); text-align: left; }
+  .ti .wk-score { font: 700 18px/1 var(--f-board); color: var(--ink-3); white-space: nowrap; }
+  .ti .wk-score b { font-weight: 700; color: var(--ink-2); }
+  .ti .wk-score.up b { color: var(--ink); }
+  .ti .form-cell { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s-2); }
+  .ti .form-cell .streak { font-size: 15px; width: 28px; text-align: left; }
+}
 
 /* Team page */
 .team-top { display: flex; align-items: center; justify-content: space-between; margin: calc(-1 * var(--s-3)) 0 var(--s-3); }

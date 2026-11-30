@@ -838,3 +838,14 @@ Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisio
 - The build script now fails when two MFL ids share a Sleeper id (none do), and prints every link whose names differ.
 - Not built from the plan: "how acquired" on roster rows (trade or waiver). Only the franchise's own draft slot is shown.
 - *Roster:* rows show "drafted 2023 1.03" for this franchise's own picks.
+
+**Teams index redesign (Fable, 2026-11-29).** The owner rejected the 3-across cards ("standings and rankings next to each other in block formats is idiotic") and then a 12-column stacked row ("looks bad"). Fable's design, built as mocked:
+- One stacked ranked list. Each sort is a lens: the row keeps place, avatar and team, and the sort key is the gold lead value on the right. The supporting cells change per lens:
+  - *Standings:* playoff odds bar and last-5 pips. Desktop adds PF, last 5 and this week's game. A playoff-line divider sits after 6th.
+  - *Power:* rating, with record, playoff, bye and title odds.
+  - *All-time:* win %, with a .500 tick, title shields, finals and playoff trips.
+  - *Titles:* year plates (gold for titles won, outlined for lost finals), with a "No titles yet" divider.
+  - *Picks:* total picks with firsts, and per-year ticks for 2027–2029. Sorted by total, then firsts.
+- Underlined lens tabs sit on the gold rule. Labels appear once, in a header row.
+- The desktop row starts at 1180px; below that the phone row stretches.
+- A lens whose source is down shows an error in place of the list.
