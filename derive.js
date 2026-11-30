@@ -307,3 +307,31 @@ export function withLiveSeason(H, weeks, rosterId, fid, year, toMfl) {
   return { ...H, rosterScores: [...(H.rosterScores ?? []).filter((r) => !(r.year === year && r.fid === fid)), ...live],
     bestStarts: [...(H.bestStarts ?? []).filter((x) => x.fid !== fid), ...best] };
 }
+
+// ---- Homepage (DESIGN.md 12, Fable's design): the week's pulse and leaders. ----
+
+/**
+ * The week in a few facts, from paired games (`pairs`) and, when live, each game's forecast (`fc`):
+ * high and low score, closest game and biggest blowout by points, the game with the tightest win chance, starters
+ * left, and where the high score ranks among `seasonScores` (every side's score this season, this week included).
+ */
+export function weekPulse(pairs, fc, seasonScores = []) {
+  const sides = pairs.flatMap((g, i) => g.map((s) => ({ ...s, game: i })));
+  if (!sides.length) return null;
+  const games = pairs.map((g, i) => g.length === 2 ? (() => { const [a, b] = g[0].points >= g[1].points ? g : [g[1], g[0]]; return { game: i, win: a, lose: b, margin: a.points - b.points }; })() : null).filter(Boolean);
+  const by = (list, f, dir) => [...list].sort((x, y) => (f(x) - f(y)) * dir)[0] ?? null;
+  const high = by(sides, (s) => s.points, -1), low = by(sides, (s) => s.points, 1);
+  const rank = high && high.points > 0 ? 1 + seasonScores.filter((p) => p > high.points + 1e-9).length : null;
+  const open = (fc ?? []).map((f, i) => f?.win ? { game: i, win: f.win, gap: Math.abs(f.win[0] - 0.5) } : null).filter(Boolean).sort((a, b) => a.gap - b.gap)[0] ?? null;
+  const counts = (fc ?? []).flatMap((f) => f?.sides ?? []).reduce((n, s) => ({ playing: n.playing + s.counts.playing, toPlay: n.toPlay + s.counts.toPlay }), { playing: 0, toPlay: 0 });
+  const total = pairs.flat().reduce((n, s) => n + s.starters.filter((x) => x.id && x.id !== "0").length, 0);
+  return { high, low, rank, closest: by(games.filter((g) => g.margin > 0), (g) => g.margin, 1), blowout: by(games, (g) => g.margin, -1),
+    // A win chance under 99.5% either way is still a game; otherwise the tightest game is the closest by points.
+    tightest: open && open.gap < 0.495 ? open : null, left: { playing: counts.playing, toPlay: counts.toPlay, total } };
+}
+
+/** The week's top starters by points, with the team each started for. */
+export function weekLeaders(pairs, n = 5) {
+  return pairs.flat().flatMap((s) => s.starters.filter((x) => x.id && x.id !== "0").map((x) => ({ id: x.id, points: x.points, team: s.team })))
+    .sort((a, b) => b.points - a.points).slice(0, n);
+}

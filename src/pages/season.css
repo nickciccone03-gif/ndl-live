@@ -26,3 +26,8 @@
 .bg-side .team-link { display: block; line-height: 44px; }
 .champ-plate .team-link { display: inline-flex; align-items: center; min-height: 44px; }
 .champ-plate .plate-year { display: none; } .champ-plate { grid-template-columns: minmax(0, 1fr); }
+
+/* Season stepper (was borrowed from the old global Scores styles, now scoped to the homepage). */
+.year-nav .step { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); border: 1px solid var(--line-2); color: var(--ink); background: var(--surface-1); }
+.year-nav .step:hover { border-color: var(--gold); color: var(--gold-hi); }
+.year-nav .step.off { opacity: .3; }

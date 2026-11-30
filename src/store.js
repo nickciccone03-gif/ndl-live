@@ -152,3 +152,28 @@ export const hindsightAll = computed(() => {
   // Until every past player is known, best lineups would come out short, so nothing is shown.
   return d && P && d.completed && weekPlayerIds(d).every((id) => id in P) ? hindsight(d, P) : null;
 });
+
+// The odds as they stood before this week: the same simulation without this week's live finals, run once per
+// completed week. The homepage's playoff race compares live odds with these (the swing and the notch).
+let baseMemo = { key: null, value: null };
+export const baseOdds = computed(() => {
+  const d = league.value, inp = forecastInputs.value, P = players.value;
+  if (!d || !inp || !P || inp.completed !== d.completed) return null;
+  const key = JSON.stringify([d.completed, !!history.value]);
+  if (baseMemo.key === key) return baseMemo.value;
+  try { baseMemo = { key, value: seasonForecast(d, history.value, P, inp.projByWeek, inp.schedule) }; }
+  catch (e) { console.error(e); baseMemo = { key, value: null }; }
+  return baseMemo.value;
+});
+
+// A past week's projections, for the homepage's week leaders (projected and over or under). Loaded once a week.
+export const pastProj = signal({});
+const pastLoads = {};
+export function ensureWeekProjections(w) {
+  const d = league.value;
+  if (!d || pastProj.value[w] !== undefined || pastLoads[w]) return;
+  pastLoads[w] = weekProjections(d.league.season, w, d.league.scoring_settings)
+    .then((p) => { pastProj.value = { ...pastProj.value, [w]: p?.points ?? null }; })
+    .catch(() => { pastProj.value = { ...pastProj.value, [w]: null }; })
+    .finally(() => { delete pastLoads[w]; });
+}

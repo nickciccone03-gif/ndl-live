@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { historyFromData } from "../history.js";
-import { ranksBy, teamWeeks, rivalry, teamSeasons, rivalsOf, teamRecords } from "../derive.js";
+import { ranksBy, teamWeeks, rivalry, teamSeasons, rivalsOf, teamRecords, weekPulse, weekLeaders } from "../derive.js";
 
 // A three-team league, hand-built so every number below can be checked by eye.
 const tiny = {
@@ -141,4 +141,20 @@ describe("bracketAgrees", async () => {
   it("names who's in on Sleeper and who's in by the rules when they differ", () => {
     expect(bracketAgrees(bracket([3, 7, 4, 5]), teams)).toEqual({ ok: false, sleeperIn: [7], bylawsIn: [6] });
   });
+});
+
+describe("weekPulse and weekLeaders", () => {
+  const A = { id: 1 }, B = { id: 2 }, C = { id: 3 }, D = { id: 4 };
+  const s = (team, pts, ids) => ({ team, points: pts, starters: ids.map(([id, p]) => ({ id, points: p })) });
+  const pairs = [[s(A, 120, [["a", 70], ["b", 50]]), s(B, 100, [["c", 60], ["d", 40]])], [s(C, 90, [["e", 90], ["0", 0]]), s(D, 89, [["f", 80], ["g", 9]])]];
+  const side = (playing, toPlay) => ({ counts: { playing, toPlay } });
+  const fc = [{ win: [0.9, 0.1], sides: [side(1, 0), side(0, 2)] }, { win: [0.55, 0.45], sides: [side(0, 0), side(0, 1)] }];
+  it("finds the marks, the tightest live game and starters left", () => {
+    const p = weekPulse(pairs, fc, [130, 120, 100, 90, 89]);
+    expect(p.high.team).toBe(A); expect(p.low.team).toBe(D); expect(p.rank).toBe(2);
+    expect(p.closest).toMatchObject({ game: 1, margin: 1 }); expect(p.blowout).toMatchObject({ game: 0, margin: 20 });
+    expect(p.tightest.game).toBe(1); expect(p.left).toEqual({ playing: 1, toPlay: 3, total: 7 });
+  });
+  it("has no tightest game once every chance is decided", () => expect(weekPulse(pairs, [{ win: [1, 0], sides: [] }]).tightest).toBeNull());
+  it("ranks starters by points", () => expect(weekLeaders(pairs, 3).map((x) => [x.id, x.team.id])).toEqual([["e", 3], ["f", 4], ["a", 1]]));
 });

@@ -849,3 +849,27 @@ Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisio
 - Underlined lens tabs sit on the gold rule. Labels appear once, in a header row.
 - The desktop row starts at 1180px; below that the phone row stretches.
 - A lens whose source is down shows an error in place of the list.
+
+## 12. Homepage redesign (Fable, 2026-11-29)
+
+The owner called the Scores homepage boring. Fable's mock, approved with Week leaders kept, is built as one stacked column at every width:
+1. **Week bar:** on the gold rule. Phones keep the arrows; desktop (from 1000px) shows a numeral rail.
+2. **Pulse:**
+   - Live: high score with a season-rank plate, tightest game by win chance (the closest game by points once every chance is decided), and starters left with how many are live. Starters left shows "—" when ESPN can't place them.
+   - Final: high, low, closest and blowout, replacing the recap table.
+   - Before kickoff: first kickoff, tightest game and projected high.
+3. **Games:** six ruled rows.
+   - Seeds, records and rolling scores.
+   - Ten starter ticks: done, live or to play.
+   - Projected finals, or the points gained since the last poll.
+   - The bar fills by win chance, falling back to points share.
+   - Desktop mirrors the two sides around the win chance.
+4. **Week leaders:** the top five starters, with Sleeper projections. Past weeks load their own projections.
+5. **Playoff race:**
+   - A "95%+" strip, a row for each team in doubt, and an "Out" strip.
+   - While live, each row shows its swing since the week began and a notch at the pre-week odds.
+   - `store.baseOdds` is the simulation without live finals, run once per completed week.
+   - When the live odds don't use projected finals (any game without a win chance), rows show records instead of a swing.
+   - Once the week is final, rows show next week's opponent.
+
+Cut from the homepage: the full standings, power rankings, the draft race (linked from the Out strip), the record book and the avatar-only playoff line. Styles are scoped under `.home`: matchup.css's global `.sc` and the old global `.wk` collided before.
