@@ -26,5 +26,11 @@ await page.screenshot({ path: path.join(ROOT, "public", "og.png") });
 const icon = await browser.newPage({ viewport: { width: 180, height: 180 } });
 await icon.setContent(`<style>* { margin: 0 } body { background: #070605 }</style><img src="${logo}" style="width:180px;height:180px;display:block">`);
 await icon.screenshot({ path: path.join(ROOT, "public", "apple-touch-icon.png") });
+// Favicons as PNG (Safari and older browsers don't take a WebP icon).
+for (const size of [32, 192]) {
+  const fav = await browser.newPage({ viewport: { width: size, height: size } });
+  await fav.setContent(`<style>* { margin: 0 } body { background: transparent }</style><img src="${logo}" style="width:${size}px;height:${size}px;display:block">`);
+  await fav.screenshot({ path: path.join(ROOT, "public", `favicon-${size}.png`), omitBackground: true });
+}
 await browser.close();
-console.log("wrote public/og.png and public/apple-touch-icon.png");
+console.log("wrote public/og.png, apple-touch-icon.png, favicon-32.png and favicon-192.png");

@@ -140,10 +140,10 @@ export const baseOdds = signal(null);
 export const oddsBusy = signal(0);
 let oddsWorker = null, liveKey = null, baseKey = null;
 const asked = new Set();
-function simulate(key, d, inp, P, liveFinals) {
+function simulate(key, d, inp, P, liveFinals, liveSd = null) {
   if (asked.has(key)) return;
   asked.add(key); oddsBusy.value = asked.size;
-  const args = { key, d, H: history.value, P, projByWeek: inp.projByWeek, schedule: inp.schedule, liveFinals };
+  const args = { key, d, H: history.value, P, projByWeek: inp.projByWeek, schedule: inp.schedule, liveFinals, liveSd };
   const done = (value) => {
     asked.delete(key); oddsBusy.value = asked.size;
     if (key === liveKey) seasonOdds.value = value;
@@ -158,7 +158,7 @@ function simulate(key, d, inp, P, liveFinals) {
     // No worker (an old browser, or the inputs wouldn't clone): run it here.
     console.error(e);
     let value = null;
-    try { value = seasonForecast(d, args.H, P, inp.projByWeek, inp.schedule, { liveFinals }); } catch (err) { console.error(err); }
+    try { value = seasonForecast(d, args.H, P, inp.projByWeek, inp.schedule, { liveFinals, liveSd }); } catch (err) { console.error(err); }
     done(value);
   }
 }
@@ -167,10 +167,12 @@ effect(() => {
   if (!d || !inp || !P || inp.completed !== d.completed || d.completed >= d.lastRegular) { liveKey = baseKey = null; seasonOdds.value = null; baseOdds.value = null; return; }
   const live = liveForecast.value, useLive = live?.every((m) => m.win);
   const liveFinals = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
+  // Each side's spread over what it still has to play (the matchup forecast's variance), for the live week.
+  const liveSd = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, Math.sqrt(Math.max(0, live[i].sides[k].variance))]))) : null;
   const nextBase = JSON.stringify([d.completed, !!H, null]);
   const nextLive = liveFinals ? JSON.stringify([d.completed, !!H, [...liveFinals].map(([id, v]) => [id, Math.round(v)])]) : nextBase;
   if (nextBase !== baseKey) { baseKey = nextBase; baseOdds.value = null; simulate(nextBase, d, inp, P, null); }
-  if (nextLive !== liveKey) { const fresh = liveKey === null || !liveKey.startsWith(nextBase.slice(0, -5)); liveKey = nextLive; if (fresh) seasonOdds.value = null; simulate(nextLive, d, inp, P, liveFinals); }
+  if (nextLive !== liveKey) { const fresh = liveKey === null || !liveKey.startsWith(nextBase.slice(0, -5)); liveKey = nextLive; if (fresh) seasonOdds.value = null; simulate(nextLive, d, inp, P, liveFinals, liveSd); }
 });
 
 /** Every player on a roster now or in any finished week's lineup or bench: best lineups need all their positions. */

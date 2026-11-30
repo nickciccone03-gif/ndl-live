@@ -4,7 +4,7 @@ import { seasonForecast } from "../forecast.js";
 
 onmessage = ({ data }) => {
   let value = null;
-  try { value = seasonForecast(data.d, data.H, data.P, data.projByWeek, data.schedule, { liveFinals: data.liveFinals }); }
+  try { value = seasonForecast(data.d, data.H, data.P, data.projByWeek, data.schedule, { liveFinals: data.liveFinals, liveSd: data.liveSd }); }
   catch (e) { console.error(e); }
   postMessage({ key: data.key, value });
 };

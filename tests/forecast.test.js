@@ -86,3 +86,30 @@ describe("power and hindsight", () => {
     expect([h.wouldHaveWon.length, h.couldHaveLost.length, h.optimal.wins, h.optimal.losses]).toEqual([1, 1, 1, 1]);
   });
 });
+
+describe("season odds with a live week", async () => {
+  const { seasonForecast } = await import("../forecast.js");
+  // Twelve teams, one QB each, week 12 live with two regular weeks left and playoffs in 15–17 (the NDL's shape).
+  const ids = Array.from({ length: 12 }, (_, i) => i + 1);
+  const teams = ids.map((id) => ({ id, name: `T${id}`, w: 6, l: 5, t: 0, pf: 1300 + id * 10, games: 11 }));
+  const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+  const players = Object.fromEntries(ids.map((id) => [`p${id}`, { pos: "QB", fantasy_positions: ["QB"] }]));
+  const proj = new Map(ids.map((id) => [`p${id}`, 110 + id * 2]));
+  const projByWeek = new Map([12, 13, 14, 15, 16, 17].map((w) => [w, proj]));
+  const pairs = (w) => [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12]].map(([a, b]) => [a, b].map((id) => ({ team: byId[id], points: 120 + ((id * w) % 7), starters: [], bench: [] })));
+  const d = { league: { season: "2026", settings: { playoff_week_start: 15, playoff_teams: 6 } }, teams, byId, completed: 11, shown: 12, lastRegular: 14, slots: ["QB"],
+    rosters: Object.fromEntries(ids.map((id) => [id, { players: [`p${id}`], starters: [`p${id}`], reserve: [], taxi: [] }])),
+    weeks: Object.fromEntries([10, 11].map((w) => [w, pairs(w)])), matchups: pairs(12) };
+  const schedule = new Map([13, 14].map((w) => [w, [[1, 3], [2, 4], [5, 7], [6, 8], [9, 11], [10, 12]]]));
+  const odds = (final) => {
+    const liveFinals = new Map(ids.map((id) => [id, 120])), liveSd = new Map(ids.map((id) => [id, 5]));
+    liveFinals.set(5, final);
+    return seasonForecast(d, null, players, projByWeek, schedule, { liveFinals, liveSd, runs: 3000 }).teams.find((t) => t.id === 5);
+  };
+  it("a bigger live final never lowers a team's title or playoff odds, and leaves its power alone", () => {
+    const low = odds(90), high = odds(170);
+    expect(high.title).toBeGreaterThanOrEqual(low.title);
+    expect(high.playoffs).toBeGreaterThan(low.playoffs);
+    expect(high.power).toBe(low.power);
+  });
+});

@@ -8,6 +8,7 @@ import { bestLineup } from "../../lib/ported/lineup.js";
 import { Avatar, TugBar, TeamLink, rec, fx } from "../ui/bits.jsx";
 import { leaderOf } from "../live.js";
 import { Roll } from "../ui/motion.jsx";
+import { pctLabel } from "./odds.jsx";
 import "./matchup.css";
 
 const INJURY = { Questionable: "Q", Doubtful: "D", Out: "O", "Injured Reserve": "IR", IR: "IR", Suspended: "SUS", PUP: "PUP" };
@@ -107,7 +108,8 @@ export function MatchupSheet({ d, w, m, status }) {
     <span class="sc-pts board-num"><Roll value={view === "best" && best ? best[i].total : s.points} /></span>
     <span class="sc-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}</span>
     {best ? <span class="sc-left">{best[i].left > 0.005 ? `${fx(best[i].left)} left on the bench` : "Best lineup started"}</span> : null}
-    {fc ? <span class="sc-left">Projected {fx(fc.sides[i].projectedFinal, 1)}{fc.win ? ` · ${Math.round(fc.win[i] * 100)}% to win` : ""}</span> : null}
+    {/* Without ESPN a starter's state is unknown and the "projection" is just his points so far, so none is shown. */}
+    {fc && !fc.sides[i].counts.unknown ? <span class="sc-left">Projected {fx(fc.sides[i].projectedFinal, 1)}{fc.win ? ` · ${pctLabel(fc.win[i])} to win` : ""}</span> : null}
   </div>;
 
   return <dialog ref={ref} class="sheet" aria-labelledby="sheet-h"

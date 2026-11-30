@@ -67,14 +67,16 @@ function weekExpected(d, rosterId, proj, players) {
  * each remaining regular-season week to its [rosterId, rosterId] pairs; `H` is loadHistory's result (for the weekly
  * spread); `liveFinals` optionally maps rosterId → this week's projected final while the week is being played.
  */
-export function seasonForecast(d, H, players, projByWeek, schedule, { liveFinals = null, runs = 5000 } = {}) {
+export function seasonForecast(d, H, players, projByWeek, schedule, { liveFinals = null, liveSd = null, runs = 5000 } = {}) {
   const last = d.lastRegular, start = d.league.settings.playoff_week_start;
   const weeks = []; for (let w = d.completed + 1; w <= start + 2; w++) weeks.push(w);
   if (!weeks.length || d.completed >= last) return null;
   const regularLeft = weeks.filter((w) => w <= last);
-  const expected = Object.fromEntries(d.teams.map((t) => [t.id, weeks.map((w) =>
-    w === d.shown && liveFinals?.has(t.id) ? liveFinals.get(t.id) : weekExpected(d, t.id, projByWeek.get(w), players))]));
+  // Each week's expected points from projections alone. Strength (power) comes from these, never from this week's
+  // live finals: a big live week must not read as a weaker team for the weeks after it.
+  const expected = Object.fromEntries(d.teams.map((t) => [t.id, weeks.map((w) => weekExpected(d, t.id, projByWeek.get(w), players))]));
   if (d.teams.some((t) => regularLeft.some((w, i) => expected[t.id][i] === null))) return null;
+  const isLive = (id, w) => w === d.shown && !!liveFinals?.has(id);
 
   // Power: projected points a week over the regular weeks left, blended with points scored a game.
   const games = d.completed, weight = powerResultsWeight(games);
@@ -96,9 +98,12 @@ export function seasonForecast(d, H, players, projByWeek, schedule, { liveFinals
   const spread = weeklySpread((H?.games.regular ?? []).flatMap((g) => [{ season: g.year, team: g.a, points: g.ap }, { season: g.year, team: g.b, points: g.bp }]), Number(d.league.season));
   const played = Object.entries(d.weeks).flatMap(([w, pairs]) => pairs.filter((g) => g.length === 2).map(([a, b]) => ({ week: Number(w), a: a.team.id, b: b.team.id, ap: a.points, bp: b.points })));
   const simTeams = d.teams.map((t, i) => ({ id: t.id, wins: t.w, losses: t.l, ties: t.t, pointsFor: t.pf,
-    expected: expected[t.id].map((v) => v === null ? null : v + (scores[i] - rows[i].projected)) }));
+    // Weeks to come shift to the team's power; the live week is its projected final as it stands, unshifted.
+    expected: expected[t.id].map((v, k) => isLive(t.id, weeks[k]) ? liveFinals.get(t.id) : v === null ? null : v + (scores[i] - rows[i].projected)),
+    // The live week's spread is what's still to play (from the matchup forecast), not a whole week's.
+    liveSd: liveFinals?.has(t.id) && liveSd?.has(t.id) ? liveSd.get(t.id) : null }));
   const evidence = JSON.stringify([d.league.season, d.completed, simTeams.map((t) => [t.id, t.wins, Math.round(t.pointsFor), t.expected.map((v) => Math.round(v ?? 0))])]);
-  const odds = simulateSeason({ teams: simTeams, weeks, schedule, playoffWeekStart: start, playoffTeams: d.league.settings.playoff_teams ?? 6, byes: 2,
+  const odds = simulateSeason({ teams: simTeams, weeks, schedule, liveWeek: liveFinals ? d.shown : null, playoffWeekStart: start, playoffTeams: d.league.settings.playoff_teams ?? 6, byes: 2,
     spread: spread.spread, strengthDoubt: strengthDoubtFor(spread), runs, seed: seedFrom(evidence), played });
   return {
     spread, runs, weeks, weight,

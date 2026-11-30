@@ -30,3 +30,13 @@ node scripts/make-og.mjs  # redraws the link-preview card and home-screen icon f
 - `public/`: the logo and redirects from the old `history.html` and `bylaws.html` links.
 
 Another Sleeper league: add `?league=<id>` before the `#`. History is only kept for The NDL.
+
+## Building for the public domain
+
+Build with the site's address so link previews work in group chats:
+
+```
+SITE_URL=https://your-domain/ npm run build
+```
+
+With `SITE_URL` set, the built pages (the app and the `bylaws.html` and `history.html` stubs) get an absolute `og:image`, `og:url` and `twitter:image`; chat apps show no card without them. The build also writes `dist/404.html`, which sends a mistyped path to the app's "No page here". The host serves `dist/` as is; it must build `dist/` itself, so the repository root can't be served directly.
