@@ -47,7 +47,7 @@ With `SITE_URL` set, the built pages (the app and the `bylaws.html` and `history
 
 Before the first push of this site to `main`:
 1. In Settings → Pages, set the source to **GitHub Actions**. Pages otherwise serves the branch as stored, and the unbuilt `index.html` is a blank page.
-2. Optionally set the repository variable `SITE_URL` to the custom domain (for example `https://ndl.example/`) and add the domain in Settings → Pages. Without it, the build uses `https://<owner>.github.io/<repo>/`.
+2. In Settings → Pages, set the custom domain to `norristowndynasty.com` and turn on Enforce HTTPS once the certificate is issued. The workflow builds for `https://norristowndynasty.com/`; a repository variable `SITE_URL` overrides that.
 
 Merging `redesign` into `main` and pushing is the deploy. Do it right after switching the source: GitHub's docs don't say whether the branch-built site stays up between the switch and the first Actions deploy, so keep that gap to the minute or two the workflow takes. GitHub also recommends a protection rule on the `github-pages` environment (Settings → Environments) so only `main` can deploy.
 

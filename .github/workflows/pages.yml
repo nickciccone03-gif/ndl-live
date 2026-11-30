@@ -1,7 +1,7 @@
 # Builds the site and publishes dist/ to GitHub Pages. The repository's Pages source must be set to "GitHub Actions"
 # (Settings → Pages) before this runs on main; until then Pages keeps serving the branch as stored.
-# SITE_URL makes link previews absolute: set the repository variable SITE_URL to the custom domain once it exists
-# (for example https://ndl.example/); without it the github.io address is used.
+# SITE_URL makes link previews absolute. The site lives at https://norristowndynasty.com/ (custom domain set in
+# Settings → Pages); a repository variable SITE_URL overrides it.
 name: Pages
 
 on:
@@ -32,7 +32,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://norristowndynasty.com/' }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
