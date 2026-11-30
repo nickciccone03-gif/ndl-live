@@ -2,7 +2,7 @@
 // simulation, and could've/would've from each week's best lineups. All computed in the visitor's browser.
 import { useEffect } from "preact/hooks";
 import { ArrowUp, ArrowDown } from "lucide-preact";
-import { league, leagueError, refresh, ensureForecast, seasonOdds, hindsightAll, forecastInputs } from "../store.js";
+import { league, leagueError, refresh, ensureForecast, seasonOdds, hindsightAll, forecastInputs, oddsBusy } from "../store.js";
 import { TeamLink, Segments, Avatar, rec, fx, ordinal } from "../ui/bits.jsx";
 import { clinchStatus } from "../../lib/ported/clinch.js";
 import { Loading, Failed, Empty, Module } from "../ui/states.jsx";
@@ -76,7 +76,7 @@ export function OddsPage() {
     {!d ? (leagueError.value ? <Failed title="Couldn't reach Sleeper">Trying again every minute. <button class="link-button" onClick={refresh}>Retry now</button></Failed> : <Loading label="Loading the league" />)
       : <>
         {over ? <Empty title="The regular season is over.">Odds run while there are regular-season weeks left; the playoff picture is on Standings.</Empty>
-          : f ? <Power d={d} f={f} /> : forecastInputs.value ? <Empty title="Odds aren't available right now.">Sleeper's projections didn't cover every team for the weeks left.</Empty> : <Loading label="Running the season" />}
+          : f ? <Power d={d} f={f} /> : forecastInputs.value && !oddsBusy.value ? <Empty title="Odds aren't available right now.">Sleeper's projections didn't cover every team for the weeks left.</Empty> : <Loading label="Running the season" />}
         {h ? <Hindsight d={d} h={h} /> : <Loading label="Working out best lineups" />}
       </>}
   </>;

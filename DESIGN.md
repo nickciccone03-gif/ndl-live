@@ -873,3 +873,16 @@ The owner called the Scores homepage boring. Fable's mock, approved with Week le
    - Once the week is final, rows show next week's opponent.
 
 Cut from the homepage: the full standings, power rankings, the draft race (linked from the Out strip), the record book and the avatar-only playoff line. Styles are scoped under `.home`: matchup.css's global `.sc` and the old global `.wk` collided before.
+
+Homepage review fixes and notes:
+- **Season odds run in a Web Worker** (`src/oddsWorker.js`). One 5,000-season run blocked a phone for about 1.3s at 4× CPU throttling, and the homepage reruns it as live finals move. The longest main-thread task is now about 205ms. `oddsBusy` tells "still running" apart from "unavailable", and the live and pre-week odds share one run when no game is live.
+- Before kickoff without ESPN, projected totals fall back to the sum of Sleeper projections, so they don't read 0.0.
+- Renamed the classes that other pages' globals leaked into: `.hp-seed`, `.hp-plate`, `.hp-race`, `.rsc`.
+- **Not built yet from Fable's spec:**
+  - weeks 15–17: bracket-only rows, bye rows and a bracket strip
+  - the offseason page: champion pulse and the last final week
+  - the odds-loading layout: rows at final height (a loader shows instead)
+  - Playoffs start in week 15, so the bracket weeks are the next homepage task.
+- **Known gaps:**
+  - When the current week goes final, its leaders show no projections until Sleeper rolls the week over.
+  - Past weeks show today's seeds and records.

@@ -6,7 +6,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronLeft, ChevronRight } from "lucide-preact";
 import { league, leagueError, ensureWeek, viewOf, refresh, liveForecast, players, ensurePlayers, ensureForecast, seasonOdds, baseOdds,
-  forecastInputs, pastProj, ensureWeekProjections, now } from "../store.js";
+  forecastInputs, oddsBusy, pastProj, ensureWeekProjections, now } from "../store.js";
 import { Avatar, StatusTag, TeamLink, franchiseOf, rec, fx, ordinal } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
 import { MatchupSheet } from "./matchup.jsx";
@@ -20,6 +20,16 @@ const pc = (p) => p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 10
 const lastName = (p) => !p ? "…" : p.pos === "DEF" ? p.name : p.name.replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/, "").split(" ").slice(1).join(" ") || p.name;
 const shortName = (p) => !p ? "…" : p.pos === "DEF" ? p.name : p.name.replace(/^(\S)\S*\s+/, "$1. ");
 const real = (x) => x.id && x.id !== "0";
+/**
+ * A side's projected final before kickoff. Without ESPN every starter's state is unknown and the model's final is
+ * just the points so far (0), so fall back to the sum of Sleeper's projections; null when there are none.
+ */
+const projOf = (f) => {
+  if (!f) return null;
+  if (!f.counts.unknown) return f.projectedFinal;
+  const p = Object.values(f.rows).map((r) => r.projection).filter((x) => x != null);
+  return p.length ? p.reduce((a, b) => a + b, 0) : null;
+};
 
 // Points a side gained since the last poll, shown for that poll in place of its projection.
 const seen = new Map();
@@ -61,18 +71,18 @@ function Pulse({ d, w, status, fc, seasonScores }) {
   if (!p) return null;
   const g = (i) => `/week/${w}/game/${i}`;
   const by = <small class="by">by</small>;
-  const plate = p.rank && p.rank <= 3 ? <span class="plate">{p.rank === 1 ? "Season high" : `${ordinal(p.rank)} of ${d.league.season}`}</span> : null;
+  const plate = p.rank && p.rank <= 3 ? <span class="hp-plate">{p.rank === 1 ? "Season high" : `${ordinal(p.rank)} of ${d.league.season}`}</span> : null;
   const tight = (t) => { const [hi, lo] = t.win[0] >= 0.5 ? t.win : [t.win[1], t.win[0]];
     return <Pu href={g(t.game)} label="Tightest game" value={<>{Math.round(hi * 100)}–{Math.round(lo * 100)}<small>%</small></>}><Pair a={d.matchups[t.game][0].team} b={d.matchups[t.game][1].team} /></Pu>; };
   if (status === "soon") {
     const sides = (fc ?? []).flatMap((f, i) => f.sides.map((s, k) => ({ ...s, team: d.matchups[i][k].team, game: i })));
-    const hi = [...sides].sort((a, b) => b.projectedFinal - a.projectedFinal)[0];
+    const hi = sides.filter((x) => projOf(x) != null).sort((a, b) => projOf(b) - projOf(a))[0];
     const kick = Math.min(...(fc ?? []).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => r.game?.kickoff ? Date.parse(r.game.kickoff) : Infinity))));
     const when = Number.isFinite(kick) ? new Date(kick).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "") : "—";
     return <div class="pulse" style={{ "--n": 3 }}>
       <Pu label="First kickoff" value={when}><span class="nm">Your time</span></Pu>
       {p.tightest ? tight(p.tightest) : <Pu label="Tightest game" value="—" />}
-      {hi ? <Pu href={g(hi.game)} label="Projected high" value={fx(hi.projectedFinal, 1)}><One t={hi.team} /></Pu> : <Pu label="Projected high" value="—" />}
+      {hi ? <Pu href={g(hi.game)} label="Projected high" value={fx(projOf(hi), 1)}><One t={hi.team} /></Pu> : <Pu label="Projected high" value="—" />}
     </div>;
   }
   if (status === "final") return <div class="pulse four" style={{ "--n": 4 }}>
@@ -120,11 +130,11 @@ function Side({ s, f, k, lead, margin, status, w }) {
     : up ? <span class="p up">+{fx(up)}</span>
     : f && on + go ? <span class="p">proj {fx(f.projectedFinal, 1)}</span> : <span class="p" />;
   return <div class={`side ${k ? "b" : "a"}${lead ? " lead" : ""}`}>
-    <span class="seed">{s.team.rank}</span>
+    <span class="hp-seed">{s.team.rank}</span>
     <Avs team={s.team} />
     <span class="who"><span class="g-name">{s.team.name}</span>
       <span class="g-meta"><span class="rec">{rec(s.team.w, s.team.l, s.team.t)}</span><span class="user">@{s.team.username}</span>{prog}</span></span>
-    <span class="pts">{status === "soon" ? <span class="n proj">{f ? fx(f.projectedFinal, 1) : "—"}</span> : <span class="n"><Roll value={s.points} /></span>}{p}</span>
+    <span class="pts">{status === "soon" ? <span class="n proj">{projOf(f) != null ? fx(projOf(f), 1) : "—"}</span> : <span class="n"><Roll value={s.points} /></span>}{p}</span>
   </div>;
 }
 
@@ -161,7 +171,7 @@ function Leaders({ d, w, proj }) {
     <div class="ldr-cols" aria-hidden="true"><span class="h1">Player</span><span>Team</span><span class="r">Proj</span><span class="r">v proj</span><span class="h-lead">Pts</span></div>
     <ol class="ldr">{rows.map((x, i) => { const p = P?.[x.id], pr = proj?.get(x.id) ?? null, dv = pr != null ? x.points - pr : null;
       return <li key={x.id} class="ldr-row">
-        <span class="seed">{i + 1}</span><Shot id={x.id} pos={p?.pos} />
+        <span class="hp-seed">{i + 1}</span><Shot id={x.id} pos={p?.pos} />
         <span class="who"><span class="ldr-name">{p?.name ?? "…"}</span><span class="ldr-sub"><span>{[p?.pos, p?.team || "FA"].filter(Boolean).join(" · ")}</span><span class="tm"><Avatar team={x.team} size={16} /><span class="nm">{x.team.name}</span></span></span></span>
         <span class="ldr-cell d"><Avatar team={x.team} size={24} /><TeamLink team={x.team} /></span>
         <span class="ldr-cell r d"><span class="v dim">{pr != null ? fx(pr, 1) : "—"}</span></span>
@@ -176,7 +186,7 @@ function Leaders({ d, w, proj }) {
 function Race({ d, status }) {
   const odds = seasonOdds.value, base = baseOdds.value;
   if (d.completed >= d.lastRegular) return null;
-  if (!odds || !base) return <Module title="Playoff race" id="race">{forecastInputs.value && !odds ? <Empty title="Odds aren't available right now." /> : <Loading label="Running the season" />}</Module>;
+  if (!odds || !base) return <Module title="Playoff race" id="race">{forecastInputs.value && !oddsBusy.value && !odds ? <Empty title="Odds aren't available right now." /> : <Loading label="Running the season" />}</Module>;
   // The live odds use this week's projected finals only when every game has a win chance (store.seasonOdds);
   // otherwise they're the pre-week odds, and the race shows records instead of a swing.
   const liveOdds = status === "live" && !!liveForecast.value?.every((m) => m.win);
@@ -202,7 +212,7 @@ function Race({ d, status }) {
     const sc = liveOdds && gm?.me && gm.op ? <span class="rsc"><b>{fx(gm.me.points, 1)}</b>–{fx(gm.op.points, 1)}</span> : null;
     const meter = <span class="meter"><span class="sbar"><i style={{ width: `${r.now * 100}%` }} /></span>{liveOdds && Math.abs(sw) >= 1 ? <i class="was" style={{ left: `${r.was * 100}%` }} /> : null}</span>;
     return <li key={t.id}><Link href={href(t)} class="rc-row pressable">
-      <span class="seed">{t.rank}</span>
+      <span class="hp-seed">{t.rank}</span>
       <Avs team={t} />
       <span class="who"><span class="rc-name">{t.name}</span>
         <span class="rc-sub m">{liveOdds ? <><span>{rec(t.w, t.l, t.t)}</span>{sc}{gm?.op ? <Avatar team={gm.op.team} size={16} /> : null}</> : gm?.op ? <><span>Wk {wk} v</span><Avatar team={gm.op.team} size={16} /></> : <span>{rec(t.w, t.l, t.t)}</span>}</span>
@@ -226,7 +236,7 @@ function Race({ d, status }) {
   const after = d.lastRegular - wk + (liveOdds ? 0 : 1);
   return <Module title="Playoff race" meta={`${mid.length} in doubt · ${after} week${after === 1 ? "" : "s"} ${liveOdds ? "after this" : "left"}`} id="race">
     <div class="rc-cols" aria-hidden="true"><span class="h1">Team</span><span>Week {wk}</span><span class="r">{liveOdds ? "Swing" : "Record"}</span><span class="r">Playoffs</span><span class="h-lead" /></div>
-    <ul class="race rc">{items}</ul>
+    <ul class="hp-race rc">{items}</ul>
     <p class="note">{liveOdds ? `5,000 simulated seasons with week ${d.shown} at its projected finals; swing and the notch compare with the odds before the week.` : `5,000 simulated seasons through week ${d.completed}.`}</p>
   </Module>;
 }

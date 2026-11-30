@@ -5,7 +5,7 @@ import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronRight, ChevronLeft, Share2 } from "lucide-preact";
-import { league, leagueError, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast, forecastInputs } from "../store.js";
+import { league, leagueError, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast, forecastInputs, oddsBusy } from "../store.js";
 import { useHashParams } from "../hash.js";
 import { pctLabel } from "./odds.jsx";
 import { assetLabel } from "./history.jsx";
@@ -183,7 +183,7 @@ export function TeamsIndex() {
     </div>
     {missing ? <Failed title={missing} /> : loading ? <Loading label="Loading teams" />
       : oddsWait ? (over ? <Empty title="The regular season is over.">Power and odds run while there are regular-season weeks left.</Empty>
-        : forecastInputs.value ? <Empty title="Odds aren't available right now.">Sleeper's projections didn't cover every team for the weeks left.</Empty>
+        : forecastInputs.value && !oddsBusy.value ? <Empty title="Odds aren't available right now.">Sleeper's projections didn't cover every team for the weeks left.</Empty>
         : <Loading label="Running the season" />)
       : <ul class="ti" data-sort={sort}>
       <li class="ti-cols" aria-hidden="true"><span class="h-team">Team</span>{L.cols(d).map(([h, c], i) => <span key={i} class={c}>{h}{c === "h-lead" ? " ↓" : ""}</span>)}</li>
@@ -251,7 +251,7 @@ function ThisWeek({ d, team, game }) {
     <span class="label">Week {d.shown}{d.inProgress ? "" : " · final"}</span>
     <span class="tw-opp"><Avatar team={opp.team} size={24} /><span class="tw-name">vs {opp.team.name}</span></span>
     <span class="tw-score board-num">{fx(me.points, 1)}<i>–</i>{fx(opp.points, 1)}</span>
-    {d.inProgress && win != null ? <span class="tw-win"><b class="board-num">{Math.round(win * 100)}%</b> to win</span> : <span />}
+    {d.inProgress && win != null ? <span class="tw-win"><b class="board-num">{pctLabel(win)}</b> to win</span> : <span />}
   </Link>;
 }
 

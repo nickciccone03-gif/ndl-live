@@ -27,7 +27,7 @@
 .home .pu-s .v { color: var(--ink-3); }
 .home .pu-s .d { display: none; }
 .home .pu-s .sbar { flex: 1; max-width: 120px; }
-.home .plate { flex: none; display: inline-grid; place-items: center; height: 18px; padding: 0 5px; border-radius: 3px; background: var(--gold); color: var(--gold-ink); font: 700 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.home .hp-plate { flex: none; display: inline-grid; place-items: center; height: 18px; padding: 0 5px; border-radius: 3px; background: var(--gold); color: var(--gold-ink); font: 700 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 
 .home .sbar { position: relative; display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .home .sbar > i { display: block; height: 100%; border-radius: 2px; background: var(--gold); transition: width 600ms var(--ease-out); }
@@ -37,7 +37,7 @@
 .home .game { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-2); padding: 14px var(--s-1); border-bottom: 1px solid var(--line); color: var(--ink); }
 .home .game:hover { background: var(--surface-1); }
 .home .side { min-width: 0; display: grid; grid-template-columns: 14px 36px minmax(0, 1fr) 92px; column-gap: 10px; align-items: center; }
-.home .seed { text-align: right; font: 800 16px/1 var(--f-board); color: var(--ink-3); }
+.home .hp-seed { text-align: right; font: 800 16px/1 var(--f-board); color: var(--ink-3); }
 .home .av-lg { display: none; }
 .home .who { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .home .g-name { font: 600 16px/1.15 var(--f-plate); color: var(--ink-2); overflow-wrap: break-word; }
@@ -91,7 +91,7 @@
 .home .ldr-cell.over .v { color: var(--win); } .home .ldr-cell.under .v { color: var(--loss); }
 
 /* ---- Playoff race: who's safe, who's out, and a row for every team still in doubt ---- */
-.home .race { list-style: none; margin: 0; padding: 0; }
+.home .hp-race { list-style: none; margin: 0; padding: 0; }
 .home .grp { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; min-height: 56px; padding: 8px var(--s-1); border-bottom: 1px solid var(--line); color: var(--ink); }
 .home .grp-l { font: 700 13px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .home .grp-t { display: flex; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
@@ -164,10 +164,10 @@
   .home .side { grid-template-columns: 18px 44px minmax(0, 1fr) 112px; column-gap: var(--s-3); }
   .home .side.b { grid-template-columns: 112px minmax(0, 1fr) 44px 18px; }
   .home .side.b .pts { order: 1; align-items: flex-start; } .home .side.b .who { order: 2; align-items: flex-end; text-align: right; }
-  .home .side.b .av { order: 3; } .home .side.b .seed { order: 4; text-align: left; }
+  .home .side.b .av { order: 3; } .home .side.b .hp-seed { order: 4; text-align: left; }
   .home .side.b .g-meta { justify-content: flex-end; }
   .home .side.b .prog { flex-direction: row-reverse; }
-  .home .seed { font-size: 18px; }
+  .home .hp-seed { font-size: 18px; }
   .home .av-sm { display: none; } .home .av-lg { display: block; }
   .home .g-name { font-size: 18px; }
   .home .g-meta { flex-wrap: wrap; }
@@ -229,7 +229,8 @@
 .home .ldr-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .home .pu-v small.by { margin: 0 4px 0 0; }
 .home .game.skel { min-height: 140px; gap: var(--s-3); }
-.home .share-week { margin-top: var(--s-2); }
+.home .share-week { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s-2); color: var(--gold); font: 700 14px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.home .share-week:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
 @media (max-width: 359px) { .home .av-sm { display: none; } .home .av-xs { display: block; } }
 @media (min-width: 1000px) {
   .home .av-sm, .home .av-xs { display: none; } .home .av-lg { display: block; }

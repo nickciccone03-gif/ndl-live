@@ -1,6 +1,6 @@
 // One store for the app: the live league (polled), league history (loaded once per session) and the update stamp.
 // Components read the signals; a poll replaces `league` only, so sort, scroll and open sheets keep their state.
-import { signal, computed } from "@preact/signals";
+import { signal, computed, effect } from "@preact/signals";
 import { loadLeague, loadPlayers } from "../standings.js";
 import { loadHistory } from "../history.js";
 
@@ -129,19 +129,48 @@ export function ensureForecast() {
   ensureHistory();
 }
 
-// 5,000 simulated seasons cost a phone real time, so they rerun only when the inputs move meaningfully: a new final
-// week, or a live projected final changing by a point or more. Polls in between reuse the last result.
-let oddsMemo = { key: null, value: null };
-export const seasonOdds = computed(() => {
-  const d = league.value, inp = forecastInputs.value, P = players.value;
-  if (!d || !inp || !P || inp.completed !== d.completed) return null;
+// Season odds, live and pre-week. 5,000 simulated seasons take a phone over a second, so they run in a worker
+// (oddsWorker.js) and rerun only when the inputs move meaningfully: a new final week, history arriving, or a live
+// projected final changing by a point or more. The last result stays on screen while the next one runs.
+// `baseOdds` is the same simulation without this week's live finals (the homepage's swing and notch); when no game
+// is live the two are one run.
+export const seasonOdds = signal(null);
+export const baseOdds = signal(null);
+/** Simulations still running: while any is, a missing result means "loading", not "unavailable". */
+export const oddsBusy = signal(0);
+let oddsWorker = null, liveKey = null, baseKey = null;
+const asked = new Set();
+function simulate(key, d, inp, P, liveFinals) {
+  if (asked.has(key)) return;
+  asked.add(key); oddsBusy.value = asked.size;
+  const args = { key, d, H: history.value, P, projByWeek: inp.projByWeek, schedule: inp.schedule, liveFinals };
+  const done = (value) => {
+    asked.delete(key); oddsBusy.value = asked.size;
+    if (key === liveKey) seasonOdds.value = value;
+    if (key === baseKey) baseOdds.value = value;
+  };
+  try {
+    oddsWorker ??= new Worker(new URL("./oddsWorker.js", import.meta.url), { type: "module" });
+    const onMessage = ({ data }) => { if (data.key !== key) return; oddsWorker.removeEventListener("message", onMessage); done(data.value); };
+    oddsWorker.addEventListener("message", onMessage);
+    oddsWorker.postMessage(args);
+  } catch (e) {
+    // No worker (an old browser, or the inputs wouldn't clone): run it here.
+    console.error(e);
+    let value = null;
+    try { value = seasonForecast(d, args.H, P, inp.projByWeek, inp.schedule, { liveFinals }); } catch (err) { console.error(err); }
+    done(value);
+  }
+}
+effect(() => {
+  const d = league.value, inp = forecastInputs.value, P = players.value, H = history.value;
+  if (!d || !inp || !P || inp.completed !== d.completed) { liveKey = baseKey = null; seasonOdds.value = null; baseOdds.value = null; return; }
   const live = liveForecast.value, useLive = live?.every((m) => m.win);
   const liveFinals = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
-  const key = JSON.stringify([d.completed, !!history.value, liveFinals ? [...liveFinals].map(([id, v]) => [id, Math.round(v)]) : null]);
-  if (oddsMemo.key === key) return oddsMemo.value;
-  try { oddsMemo = { key, value: seasonForecast(d, history.value, P, inp.projByWeek, inp.schedule, { liveFinals }) }; }
-  catch (e) { console.error(e); oddsMemo = { key, value: null }; }
-  return oddsMemo.value;
+  const nextBase = JSON.stringify([d.completed, !!H, null]);
+  const nextLive = liveFinals ? JSON.stringify([d.completed, !!H, [...liveFinals].map(([id, v]) => [id, Math.round(v)])]) : nextBase;
+  if (nextBase !== baseKey) { baseKey = nextBase; baseOdds.value = null; simulate(nextBase, d, inp, P, null); }
+  if (nextLive !== liveKey) { const fresh = liveKey === null || !liveKey.startsWith(nextBase.slice(0, -5)); liveKey = nextLive; if (fresh) seasonOdds.value = null; simulate(nextLive, d, inp, P, liveFinals); }
 });
 
 /** Every player on a roster now or in any finished week's lineup or bench: best lineups need all their positions. */
@@ -151,19 +180,6 @@ export const hindsightAll = computed(() => {
   const d = league.value, P = players.value;
   // Until every past player is known, best lineups would come out short, so nothing is shown.
   return d && P && d.completed && weekPlayerIds(d).every((id) => id in P) ? hindsight(d, P) : null;
-});
-
-// The odds as they stood before this week: the same simulation without this week's live finals, run once per
-// completed week. The homepage's playoff race compares live odds with these (the swing and the notch).
-let baseMemo = { key: null, value: null };
-export const baseOdds = computed(() => {
-  const d = league.value, inp = forecastInputs.value, P = players.value;
-  if (!d || !inp || !P || inp.completed !== d.completed) return null;
-  const key = JSON.stringify([d.completed, !!history.value]);
-  if (baseMemo.key === key) return baseMemo.value;
-  try { baseMemo = { key, value: seasonForecast(d, history.value, P, inp.projByWeek, inp.schedule) }; }
-  catch (e) { console.error(e); baseMemo = { key, value: null }; }
-  return baseMemo.value;
 });
 
 // A past week's projections, for the homepage's week leaders (projected and over or under). Loaded once a week.
