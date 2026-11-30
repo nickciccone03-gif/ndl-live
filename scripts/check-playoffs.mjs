@@ -81,20 +81,30 @@ export async function checkPlayoffs(base, browser) {
     if (width === 393) for (const s of got.small) failures.push(`${tag}: tap target under 44px: ${s}`);
     if (width !== 320) await page.screenshot({ path: path.join(ROOT, ".screens", `playoffs-${sc.name}-${width}.png`), fullPage: true });
     log.push(`${tag}: ${got.round}, ${got.games} games, ${got.byes} byes`);
-    // Once the title game is scored, the season page has its champion and six seeds from the final standings.
-    if (sc.name === "after" && width === 393) {
+    // The 2026 season page in each playoff week: six seeds, every team in a bracket game seeded, the scored bracket
+    // rounds, and no console errors (the history loader logs and swallows a throw, which would drop the season).
+    if (width === 393) {
+      const logged = [];
+      page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|espn/i.test(m.text())) logged.push(m.text()); });
       await page.goto(`${base}#/season/2026`);
-      await page.waitForFunction(() => document.querySelector("#table tbody tr.missed"), null, { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(() => document.querySelector("#table tbody tr.missed") || document.querySelector("#live"), null, { timeout: 30000 }).catch(() => {});
+      await page.waitForTimeout(800);
       const season = await page.evaluate(() => {
         const rows = [...document.querySelectorAll("#table tbody tr")], cut = rows.findIndex((r) => r.classList.contains("missed"));
-        return { seeded: cut, rest: cut < 0 ? 0 : rows.length - cut - 1, meta: document.querySelector("#table .meta")?.textContent ?? "",
-          bracket: document.querySelectorAll("#bracket .round").length };
+        // A bracket side shows its seed; an empty one is a team playing the bracket without a seed.
+        const unseeded = [...document.querySelectorAll("#bracket .bg-side")].filter((e) => !e.querySelector(".bg-seed")?.textContent.trim()).map((e) => e.querySelector(".team-link")?.textContent?.trim());
+        return { live: !!document.querySelector("#live"), seeded: cut, rest: cut < 0 ? 0 : rows.length - cut - 1, meta: document.querySelector("#table .meta")?.textContent ?? "",
+          rounds: document.querySelectorAll("#bracket .round").length, unseeded: [...new Set(unseeded)] };
       });
-      if (season.seeded !== 6 || season.rest !== 6) failures.push(`season page after the title game: ${season.seeded} seeded and ${season.rest} others, want 6 and 6`);
-      if (!/final standings/i.test(season.meta)) failures.push(`season page after the title game: meta "${season.meta}"`);
-      if (season.bracket < 3) failures.push(`season page after the title game: ${season.bracket} playoff rounds, want 3`);
-      log.push(`season page: ${season.seeded} seeded, ${season.rest} missed, ${season.bracket} rounds (${season.meta})`);
-      await page.screenshot({ path: path.join(ROOT, ".screens", "playoffs-season-2026-393.png"), fullPage: true });
+      const wantRounds = { "qf-live": 0, "qf-soon": 0, "sf-live": 1, final: 3, after: 3 }[sc.name]; // rounds with a scored week
+      // While the playoffs are on, the page links to Standings and shows the rounds played; once the title is decided, the table.
+      if (!season.live && (season.seeded !== 6 || season.rest !== 6)) failures.push(`${tag} season page: ${season.seeded} seeded and ${season.rest} others, want 6 and 6`);
+      if (season.live !== ["qf-live", "qf-soon", "sf-live"].includes(sc.name)) failures.push(`${tag} season page: live ${season.live}`);
+      if (season.unseeded.length) failures.push(`${tag} season page: in bracket games without a seed: ${season.unseeded.join(", ")}`);
+      if (season.rounds < wantRounds) failures.push(`${tag} season page: ${season.rounds} playoff rounds, want ${wantRounds}`);
+      for (const e of logged) failures.push(`${tag} season page console: ${e}`);
+      log.push(`${tag} season page: ${season.seeded} seeded, ${season.rest} missed, ${season.rounds} rounds (${season.meta})`);
+      if (sc.name === "after") await page.screenshot({ path: path.join(ROOT, ".screens", "playoffs-season-2026-393.png"), fullPage: true });
     }
     await page.close();
   }

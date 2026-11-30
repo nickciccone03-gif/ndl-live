@@ -36,7 +36,7 @@ async function sleeperSeason(leagueId, h) {
     for (const e of weekly[i]) if (e.matchup_id != null) (g[e.matchup_id] ??= []).push(e);
     for (const [a, b] of Object.values(g)) if (a && b) games.push([year, w, franchiseOf[a.roster_id], a.points, null, franchiseOf[b.roster_id], b.points, null]);
   });
-  const { seeds, playoffGames, finishes } = await liveSeasonPlayoffs({ leagueId, year, s, scored, lastRegular, weekly, bracket, franchiseOf, rosters });
+  const { seeds, playoffGames, finishes, seedsDiffer } = await liveSeasonPlayoffs({ leagueId, year, s, scored, lastRegular, weekly, bracket, franchiseOf, rosters });
   games.push(...playoffGames);
   const txWeeks = Array.from({ length: 19 }, (_, i) => i);
   const tx = (await Promise.all(txWeeks.map((w) => get(`/league/${leagueId}/transactions/${w}`).catch(() => [])))).flat();
@@ -64,7 +64,7 @@ async function sleeperSeason(leagueId, h) {
   // Playoffs once Sleeper's bracket has them: p 1 is the title game.
   const final = bracket.find((m) => m.p === 1);
   const champion = final?.w ? franchiseOf[final.w] : null, runnerUp = final?.l ? franchiseOf[final.l] : null;
-  return { year, owners, games, trades, moves, lastRegular, completedWeeks: weeks.length, champion, runnerUp, finished: !!final?.w, seeds, finishes };
+  return { year, owners, games, trades, moves, lastRegular, completedWeeks: weeks.length, champion, runnerUp, finished: !!final?.w, seeds, finishes, seedsDiffer };
 }
 
 /**
@@ -74,7 +74,7 @@ async function sleeperSeason(leagueId, h) {
  * Finishes once the title game is decided: champion, runner-up, semifinal (lost the round before), playoffs, missed.
  */
 async function liveSeasonPlayoffs({ leagueId, year, s, scored, lastRegular, weekly, bracket, franchiseOf, rosters }) {
-  if (scored < lastRegular) return { seeds: {}, playoffGames: [], finishes: undefined };
+  if (scored < lastRegular) return { seeds: {}, playoffGames: [], finishes: undefined, seedsDiffer: null };
   const teams = rosters.map((r) => ({ id: r.roster_id, w: 0, l: 0, t: 0, pf: 0, aw: 0, al: 0, at: 0, h2h: {} }));
   const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
   for (const week of weekly) {
@@ -91,9 +91,18 @@ async function liveSeasonPlayoffs({ leagueId, year, s, scored, lastRegular, week
   for (const t of teams) { t.pct = pct(t.w, t.l, t.t); t.allPct = pct(t.aw, t.al, t.at); }
   rankByBylaws(teams);
   const field = s.playoff_teams ?? 6;
-  const seeds = Object.fromEntries(teams.slice(0, field).map((t) => [franchiseOf[t.id], t.rank]).filter(([fid]) => fid));
-
   const main = (bracket ?? []).filter((g) => g.p == null || g.p === 1), rounds = Math.max(0, ...main.map((g) => g.r));
+  // Seeds follow the teams the bracket seats (its round-1 games and the teams placed straight into round 2), since
+  // those are the games played, numbered in standings order. The bylaws' field is the top `field` of the standings;
+  // when Sleeper's bracket seats different teams, `seedsDiffer` names both sides so the season page can say so.
+  const bylaws = teams.slice(0, field).map((t) => t.id);
+  const seated = [...new Set([...main.filter((g) => g.r === 1).flatMap((g) => [g.t1, g.t2]),
+    ...main.filter((g) => g.r === 2).flatMap((g) => [g.t1_from ? null : g.t1, g.t2_from ? null : g.t2])].filter((id) => id != null))];
+  const fieldIds = seated.length === field ? teams.map((t) => t.id).filter((id) => seated.includes(id)) : bylaws;
+  const seeds = Object.fromEntries(fieldIds.map((id, i) => [franchiseOf[id], i + 1]).filter(([fid]) => fid));
+  const sleeperIn = fieldIds.filter((id) => !bylaws.includes(id)), bylawsIn = bylaws.filter((id) => !fieldIds.includes(id));
+  const seedsDiffer = sleeperIn.length ? { seated: sleeperIn.map((id) => franchiseOf[id]), bylaws: bylawsIn.map((id) => franchiseOf[id]) } : null;
+
   const start = s.playoff_week_start, playoffGames = [];
   const playoffWeeks = main.map((g) => start + g.r - 1).filter((w, i, a) => w <= scored && a.indexOf(w) === i);
   const points = Object.fromEntries(await Promise.all(playoffWeeks.map(async (w) => [w,
@@ -111,7 +120,7 @@ async function liveSeasonPlayoffs({ leagueId, year, s, scored, lastRegular, week
     finishes = Object.fromEntries(Object.values(franchiseOf).map((fid) => [fid, fid === franchiseOf[final.w] ? "champion" : fid === franchiseOf[final.l] ? "runnerUp"
       : semis.has(fid) ? "semifinal" : fid in seeds ? "playoffs" : "missed"]));
   }
-  return { seeds, playoffGames, finishes };
+  return { seeds, playoffGames, finishes, seedsDiffer };
 }
 
 /** History from data/history.json alone, without the live Sleeper season (for tests and offline checks). */
@@ -122,7 +131,7 @@ function build(h, live) {
   const games = [...h.games, ...(live?.games ?? [])];
   const trades = [...h.trades, ...(live?.trades ?? [])].sort((a, b) => a.ts - b.ts);
   if (live) seasons.push({ year: live.year, name: "The NDL", live: !live.finished, lastRegular: live.lastRegular, completedWeeks: live.completedWeeks,
-    champion: live.champion, runnerUp: live.runnerUp, seeds: live.seeds ?? {}, seedsFrom: "standings", ...(live.finishes ? { finishes: live.finishes } : {}) });
+    champion: live.champion, runnerUp: live.runnerUp, seeds: live.seeds ?? {}, seedsFrom: "standings", seedsDiffer: live.seedsDiffer ?? null, ...(live.finishes ? { finishes: live.finishes } : {}) });
 
   // Managers are franchises, named as they are on Sleeper today.
   const ids = Object.keys(h.managers);

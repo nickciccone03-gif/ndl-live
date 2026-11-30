@@ -22,14 +22,15 @@ function Table({ H, year }) {
     <td class="l rk board-num">{seeded ? r.seed : 7 + i}</td>
     <td class="l">{two(<MLink H={H} id={r.fid} />, asThen(H, s, r.fid))}</td>
     <td>{two(rec(r.w, r.l, r.t), pct(r.pct))}</td><td>{fx(r.pf, 1)}</td><td>{fx(r.pa, 1)}</td></tr>;
-  return <Module title="Final standings" meta={s.seedsFrom === "standings" ? "Seeds from the final standings" : s.champion ? "Seeds as the bracket set them" : ""} id="table">
+  return <Module title="Final standings" meta={s.seedsDiffer ? "Seeds as Sleeper's bracket set them" : s.seedsFrom === "standings" ? "Seeds from the final standings" : s.champion ? "Seeds as the bracket set them" : ""} id="table">
     <table class="htable"><caption class="sr-only">{year} final standings</caption><colgroup><col style="width:36px" /><col /><col style="width:16%" /><col style="width:17%" /><col style="width:17%" /></colgroup>
       <thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Team</th><th scope="col">Rec</th><th scope="col">PF</th><th scope="col">PA</th></tr></thead>
       <tbody>{t.seeded.map((r, i) => row(r, i, true))}
         <tr class="missed" aria-hidden="true"><td colSpan={5}><span>Missed the playoffs</span></td></tr>
         {t.rest.map((r, i) => row(r, i, false))}</tbody>
     </table>
-    <p class="note">{s.seedsFrom === "standings" ? "Playoff teams in seed order, from the final regular-season standings by the bylaws." : "Playoff teams in seed order, as the bracket recorded them."} The rest by win %, then points.</p>
+    <p class="note">{s.seedsDiffer ? `Playoff teams as Sleeper's bracket seated them, in standings order: ${s.seedsDiffer.seated.map((id) => H.managers[id]?.name).join(", ")} in place of ${s.seedsDiffer.bylaws.map((id) => H.managers[id]?.name).join(", ")}, whom the bylaws' standings had in.`
+      : s.seedsFrom === "standings" ? "Playoff teams in seed order, from the final regular-season standings by the bylaws." : "Playoff teams in seed order, as the bracket recorded them."} The rest by win %, then points.</p>
   </Module>;
 }
 
@@ -104,7 +105,7 @@ export function SeasonPage({ params }) {
       <span class="plate-mark" aria-hidden="true"><Shield filled size={14} /></span>
     </div> : <div class="plate blank champ-plate"><span class="plate-year">{year}</span><span class="plate-champ">In progress</span>
       <span class="plate-sub">{league.value ? `Through week ${league.value.completed}` : ""}</span></div>}
-    {s.live ? <Module title="Standings" id="live"><Link href="/standings" class="more-link pressable">This season's standings</Link></Module>
+    {s.live ? <><Module title="Standings" id="live"><Link href="/standings" class="more-link pressable">This season's standings</Link></Module><Bracket H={H} year={year} /></>
       : <><Table H={H} year={year} /><Bracket H={H} year={year} /></>}
     <Marks H={H} year={year} />
     <TradesAndDraft H={H} year={year} />
