@@ -23,7 +23,8 @@
 .ti-row { min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--ink); }
 .ti-row:hover { background: var(--surface-1); }
 .ti-row:hover .ti-name { color: var(--gold-hi); }
-.ti .d { display: none; }                 /* desktop-only cells */
+.ti .d { display: none; }
+.ti-av { display: block; line-height: 0; } .ti-av.lg, .ti-av.xs { display: none; }   /* one avatar per size; .d cells are desktop-only */
 
 .ti-pos { text-align: right; font: 800 20px/1 var(--f-board); color: var(--ink-2); }
 .ti-who { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -74,7 +75,7 @@
 
 @media (max-width: 359px) {
   .ti-cols, .ti-row { grid-template-columns: 18px 32px minmax(0, 1fr) 46px 56px; column-gap: 8px; }
-  .ti-row > .avatar { width: 32px !important; height: 32px !important; }
+  .ti-av.sm { display: none; } .ti-av.xs { display: block; }
   .ti-name { font-size: 15px; } .ti-lead .v { font-size: 25px; }
 }
 
@@ -91,7 +92,7 @@
   .ti-cols .h-team { grid-column: 1 / 4; padding-left: 0; }
   .ti-cols .l { text-align: left; }
   .ti-row { min-height: 68px; padding-top: 10px; padding-bottom: 10px; }
-  .ti-row > .avatar { width: 44px !important; height: 44px !important; }
+  .ti-av.sm { display: none; } .ti-av.lg { display: block; }
   .ti-pos { font-size: 22px; }
   .ti-name { font-size: 18px; }
   .ti-cell .v { font-size: 20px; }

@@ -5,7 +5,7 @@ import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "wouter-preact";
 import { ChevronRight, ChevronLeft, Share2 } from "lucide-preact";
-import { league, leagueError, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast } from "../store.js";
+import { league, leagueError, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast, forecastInputs } from "../store.js";
 import { useHashParams } from "../hash.js";
 import { pctLabel } from "./odds.jsx";
 import { assetLabel } from "./history.jsx";
@@ -56,7 +56,7 @@ function oddsOf(d, team) {
 // avatar, team, supporting cells, one lead value on the right) and swaps what the cells hold. The lead is the sort key.
 
 const p3 = (x) => x == null ? "—" : x.toFixed(3).replace(/^0/, "");
-const dash = (w, l, t) => `${w}–${l}${t ? `–${t}` : ""}`;
+const dash = rec;
 const nil = (v) => v === "Out" || v === 0 || v === "—" || v == null;
 const Cell = ({ cls = "", v, children }) => <span class={`ti-cell ${cls}`}><span class={`v${nil(v) ? " nil" : ""}`}>{v ?? "—"}</span>{children}</span>;
 const Bar = ({ pct, mid }) => <span class={`bar${mid ? " mid" : ""}`}><i style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} /></span>;
@@ -171,6 +171,9 @@ export function TeamsIndex() {
   const ctx = { maxPower: Math.max(1, ...rows.map((r) => r.power ?? 0)) };
   const missing = L.needs === "league" ? !d && (leagueError.value ? "Couldn't reach Sleeper." : null) : !H && (historyError.value ? "Couldn't load league history." : null);
   const loading = L.needs === "league" ? !d : !H;
+  // Power ranks on the simulated odds, which arrive after the league: hold it until they do, as the Odds page does.
+  const over = d && d.completed >= d.lastRegular;
+  const oddsWait = sort === "power" && d && !seasonOdds.value;
   return <>
     <h1 class="title">Teams</h1>
     <div class="subnav"><Segments items={TEAM_TABS} label="Team views" /></div>
@@ -178,12 +181,16 @@ export function TeamsIndex() {
       {Object.entries(LENSES).map(([k, l]) => <button key={k} type="button" class="lens-tab pressable" aria-pressed={k === sort} onClick={() => setParams(k === "standings" ? {} : { sort: k })}>{l.label}</button>)}
       <span class="lens-meta">{L.meta(d, H)}</span>
     </div>
-    {missing ? <Failed title={missing} /> : loading ? <Loading label="Loading teams" /> : <ul class="ti" data-sort={sort}>
+    {missing ? <Failed title={missing} /> : loading ? <Loading label="Loading teams" />
+      : oddsWait ? (over ? <Empty title="The regular season is over.">Power and odds run while there are regular-season weeks left.</Empty>
+        : forecastInputs.value ? <Empty title="Odds aren't available right now.">Sleeper's projections didn't cover every team for the weeks left.</Empty>
+        : <Loading label="Running the season" />)
+      : <ul class="ti" data-sort={sort}>
       <li class="ti-cols" aria-hidden="true"><span class="h-team">Team</span>{L.cols(d).map(([h, c], i) => <span key={i} class={c}>{h}{c === "h-lead" ? " ↓" : ""}</span>)}</li>
       {rows.map((r, i) => <Fragment key={r.fid}>
         <li><Link href={`/team/${r.fid}`} class="ti-row pressable">
           <span class="ti-pos board-num">{i + 1}</span>
-          <Avatar team={r.team ?? r.m} size={36} />
+          <span class="ti-av xs"><Avatar team={r.team ?? r.m} size={32} /></span><span class="ti-av sm"><Avatar team={r.team ?? r.m} size={36} /></span><span class="ti-av lg"><Avatar team={r.team ?? r.m} size={44} /></span>
           <span class="ti-who"><span class="ti-name">{r.name}</span><span class="ti-sub user">@{r.user}</span><span class="ti-sub by-lens">{L.sub(r)}</span></span>
           {L.cells(r, d, ctx)}
         </Link></li>
