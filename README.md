@@ -27,9 +27,23 @@ node scripts/make-og.mjs  # redraws the link-preview card and home-screen icon f
 - `standings.js`: Sleeper loading, standings and tiebreaks, the draft race, matchup pairing, player names. No DOM, so `check.mjs` runs it in node.
 - `history.js`: league history from `data/history.json` plus the live Sleeper season. No DOM.
 - `data/managers.json`: each MFL franchise's Sleeper roster today.
+- `data/owners.json`: who ran each franchise, by season (hand-kept; neither MFL nor Sleeper records it). `owners.js` reads it for owner pages, records and credit. See "Editing owners" below.
+- `player.js`: a player's league history (player pages) and the league's player table (Players tab). No DOM.
 - `public/`: the logo and redirects from the old `history.html` and `bylaws.html` links.
 
 Another Sleeper league: add `?league=<id>` before the `#`. History is only kept for The NDL.
+
+## Editing owners
+
+`data/owners.json` has two parts:
+
+- `people`: an id (lowercase, no spaces) and the name shown on the site.
+- `franchises`: for each MFL franchise id, its stints in order.
+  - Each stint is `{ "from": 2017, "to": 2022, "owners": ["mikek"] }`.
+  - Leave out `to` while the stint is still running.
+  - Two ids in `owners` make co-owners.
+
+When a team changes hands, end the current stint (`"to": <last season>`) and add a new one from the next season. `npm test` and `node scripts/check-history.mjs` fail on a season with no owner, overlapping stints or an unknown person id. Since `npm test` runs before every deploy, a broken file can't ship.
 
 ## Building for the public domain
 

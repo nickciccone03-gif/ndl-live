@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter-preact";
 import { SECTIONS, sectionOf } from "../routes.js";
 import { lastOk, stale, leagueError, league } from "../store.js";
 import { Ticker } from "./ticker.jsx";
+import { SearchButton } from "./search.jsx";
 import "./shell.css";
 
 function Stamp() {
@@ -44,6 +45,7 @@ export function Shell({ children }) {
           })}
         </nav>
         <Stamp />
+        <SearchButton />
       </div>
     </header>
     <main class="page" id="main">{children}</main>

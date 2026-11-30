@@ -8,6 +8,9 @@ import { rivalry } from "../../derive.js";
 import { Avatar, TugBar, Segments, rosterOf, FRANCHISES, rec, pct, fx } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
 import { TEAM_TABS } from "./teams.jsx";
+import { OWNERS, OwnerLink } from "../ui/owners.jsx";
+import { ownersIn, yearsLabel } from "../../owners.js";
+import { Fragment } from "preact";
 import "./teams.css";
 import "./rivals.css";
 
@@ -114,6 +117,30 @@ function ThisSeason({ H, a, b }) {
   })}</ul></Module>;
 }
 
+/** The rivalry split by who ran each side when the games were played: one row per pair of owners. */
+function ByOwner({ H, r, a, b }) {
+  const pairs = {};
+  for (const g of r.log) {
+    const x = ownersIn(OWNERS, a, g.year), y = ownersIn(OWNERS, b, g.year), k = `${x.join("+")}|${y.join("+")}`;
+    const p = (pairs[k] ??= { x, y, w: 0, l: 0, t: 0, years: new Set() });
+    g.res === "W" ? p.w++ : g.res === "L" ? p.l++ : p.t++; p.years.add(g.year);
+  }
+  const rows = Object.values(pairs).map((p) => ({ ...p, years: [...p.years].sort() })).sort((m, n) => m.years[0] - n.years[0]);
+  if (rows.length < 2) return null;
+  const names = (ids) => ids.map((p, i) => <Fragment key={p}>{i ? " & " : ""}<OwnerLink pid={p} /></Fragment>);
+  return <Module title="By owner" meta={`${rows.length} matchups of owners`} id="by-owner">
+    <table class="htable"><caption class="sr-only">This rivalry by owner</caption><colgroup><col /><col style="width:22%" /><col /><col style="width:18%" /></colgroup>
+      <thead><tr><th class="l" scope="col">{short(H.managers[a].name)}</th><th scope="col">Record</th><th class="l" scope="col">{short(H.managers[b].name)}</th><th scope="col">Years</th></tr></thead>
+      <tbody>{rows.map((p, i) => <tr key={i}>
+        <td class="l"><span class="v">{names(p.x)}</span></td>
+        <td class="board-num">{rec(p.w, p.l, p.t)}</td>
+        <td class="l"><span class="v">{names(p.y)}</span></td>
+        <td class="board-num">{yearsLabel(p.years[0], p.years.at(-1))}</td>
+      </tr>)}</tbody></table>
+    <p class="note">Record from the left side's view, regular season and playoffs, including this season so far, split by who ran each team that year.</p>
+  </Module>;
+}
+
 export function RivalryPage({ params }) {
   const { a, b } = params ?? {};
   useEffect(() => { if (!FRANCHISES.includes(a) || !FRANCHISES.includes(b) || a === b) navigate("/rivals", { replace: true }); }, [a, b]);
@@ -146,6 +173,7 @@ export function RivalryPage({ params }) {
             </tbody>
           </table>
         </Module>
+        <ByOwner H={H} r={r} a={a} b={b} />
         <ThisSeason H={H} a={a} b={b} />
         <Module title="Every game" id="log">
           {years.map((y) => <section key={y} class="log-year"><h3 class="log-y board-num">{y}</h3>

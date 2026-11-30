@@ -1,0 +1,69 @@
+/* Player page: hero, roster plate, career strip, week strip, by-owner rows, timeline. Tables, rows and facts come from
+   history.css, teams.css and owner.css (the career strip). */
+.pl-hero { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: var(--s-4); align-items: center; margin-bottom: var(--s-4); }
+.pl-shot { position: relative; display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; overflow: hidden; background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--line-2); font: 800 26px/1 var(--f-board); color: var(--ink-3); }
+.pl-shot.def { border-radius: 12px; background: var(--surface-1); }
+.pl-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pl-shot.def img { object-fit: contain; padding: 8px; }
+.pl-who { min-width: 0; }
+.pl-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.pl-pos { display: inline-grid; place-items: center; height: 22px; padding: 0 var(--s-2); border-radius: 3px; background: var(--surface-3); color: var(--ink);
+  font: 800 12px/1 var(--f-board); letter-spacing: .08em; }
+.pl-meta { font: var(--t-sub); color: var(--ink-2); }
+.pl-tags .inj { display: inline-grid; place-items: center; height: 22px; padding: 0 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--loss); font: 800 12px/1 var(--f-board); color: var(--loss); }
+.team-top button.back { background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* On this roster now: the whole plate opens the team. */
+.pl-plate { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--s-3); align-items: center; min-height: 56px; margin: 0 0 var(--s-5);
+  padding: var(--s-2) var(--s-3); background: var(--surface-1); border: 1px solid var(--line-2); border-left: 3px solid var(--gold); color: var(--ink-2); }
+a.pl-plate:hover { background: var(--surface-2); }
+a.pl-plate:hover b { color: var(--gold-hi); }
+.pl-plate.off { grid-template-columns: minmax(0, 1fr); border-style: dashed; border-left-width: 1px; background: none; }
+.pl-pw { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pl-pw b { font: 600 16px/1.2 var(--f-text); color: var(--ink); }
+.pl-pw .s { font: var(--t-sub); color: var(--ink-2); }
+.pl-slot { display: inline-grid; place-items: center; height: 22px; padding: 0 8px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 700 12px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.pl-slot.on { background: var(--gold); box-shadow: none; color: var(--gold-ink); }
+.pl-slot.ir { box-shadow: inset 0 0 0 1px var(--loss); color: var(--loss); }
+.pl-note { margin: 0 0 var(--s-4); font: var(--t-sub); font-size: 14px; color: var(--ink-2); }
+
+/* Career strip: values over bars; a mid-season move stacks two segments. */
+.pl-strip .cs-cell a { gap: 3px; }
+.pl-v { text-align: center; font-size: 11px; color: var(--ink-2); min-height: 12px; }
+.pl-bar { flex-direction: column; justify-content: flex-end; align-items: stretch; }
+.pl-bar i { flex: none; border-radius: 0; }
+.pl-bar i:first-child { border-radius: 3px 3px 0 0; }
+.pl-bar i.alt { background: var(--ink-2); opacity: .55; order: -1; border-radius: 3px 3px 0 0; }
+.pl-strip .cs-cell.won .pl-v { color: var(--gold-hi); }
+.pl-strip .cs-cell.live .cs-yr { color: var(--ink-2); }
+@media (max-width: 520px) { .pl-v { font-size: 9px; letter-spacing: -.02em; } }
+
+/* This season week by week. */
+.pl-weeks { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+@media (min-width: 640px) { .pl-weeks { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
+.pl-wk { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 64px; padding: var(--s-2) 2px; border-radius: 4px; background: var(--surface-1); color: var(--ink); }
+a.pl-wk:hover { background: var(--surface-2); }
+.pl-wk.off { opacity: .45; }
+.pl-wk .label { font-size: 10px; }
+.pl-wk b { font-size: 16px; }
+.pl-st { font: 700 11px/1 var(--f-board); color: var(--ink-3); }
+.pl-st.on { color: var(--gold); }
+
+/* Points by owner rows. */
+[data-sort="byowner"] :is(.ti-cols, .ti-row) { grid-template-columns: 22px minmax(0, 1fr) 56px 64px; }
+[data-sort="byowner"] .ti-cols .h-team { grid-column: 1 / 3; }
+.pl-share { display: block; height: 4px; margin-top: 2px; max-width: 220px; }
+.ti .pl-share { width: 100%; }
+@media (min-width: 900px) { [data-sort="byowner"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(0, 1fr) 72px 72px 80px; } }
+
+/* Timeline. */
+.pl-tl .achip.him { background: var(--gold); color: var(--gold-ink); font-weight: 700; }
+.pl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 600 14px/1.35 var(--f-text); color: var(--ink); }
+.pl-line .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+.pl-line .s { font: var(--t-sub); color: var(--ink-2); }
+.pl-gap .tdate { color: var(--ink-3); }
+.pl-gap .pl-line { color: var(--ink-2); font-weight: 500; }
+.pl-draftrow .board-num { font-size: 18px; }
+.tteam .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }

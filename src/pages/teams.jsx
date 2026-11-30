@@ -14,13 +14,16 @@ import { ranksBy, teamWeeks, teamSeasons, rivalsOf, teamRecords, playerSeason, g
 import XWALK from "../../data/players-xwalk.json";
 import { Avatar, Shield, Segments, TeamLink, rosterOf, FRANCHISES, rec, pct, fx, ordinal } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
+import { people, OWNERS, OwnerLink, ownerText } from "../ui/owners.jsx";
+import { franchiseOwners, yearsLabel } from "../../owners.js";
+import { PlayerLink } from "../ui/playerlink.jsx";
 import "./history.css";
 import "./teams.css";
 
 // MFL player id -> Sleeper player id (scripts/build-xwalk.mjs), and back.
 const TO_MFL = Object.fromEntries(Object.entries(XWALK).map(([m, s]) => [s, m]));
 
-export const TEAM_TABS = [{ href: "/teams", label: "Teams" }, { href: "/rivals", label: "Rivals" }];
+export const TEAM_TABS = [{ href: "/teams", label: "Teams" }, { href: "/rivals", label: "Rivals" }, { href: "/players", label: "Players" }];
 const FINISH = { champion: "Champion", runnerUp: "Runner-up", semifinal: "Semifinal", playoffs: "Playoffs", missed: "" };
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const two = (v, s) => <><span class="v">{v}</span>{s != null ? <span class="s">{s}</span> : null}</>;
@@ -271,7 +274,7 @@ function Roster({ d, team, drafted }) {
   const byPts = (a, b) => (season[b]?.points ?? -1) - (season[a]?.points ?? -1);
   const row = (id) => { const p = P?.[id], s = season[id]; return <li key={id}>
     <span class={`dot${starters.has(id) ? " on" : ""}`} aria-label={starters.has(id) ? "Starting this week" : undefined} />
-    <span class="rn">{p ? <><span class="rn-v">{p.name}{p.status ? <b class="inj">{inj[p.status] ?? p.status}</b> : null}</span>
+    <span class="rn">{p ? <><span class="rn-v"><PlayerLink sid={id}>{p.name}</PlayerLink>{p.status ? <b class="inj">{inj[p.status] ?? p.status}</b> : null}</span>
       <span class="rn-s">{[p.team || "FA", p.age ? `${p.age} yrs` : null, drafted?.[id] ? `drafted ${drafted[id]}` : null].filter(Boolean).join(" · ")}</span></> : <span class="skeleton name-skel" />}</span>
     <span class="rp board-num">{s ? fx(s.points, 1) : "—"}</span><span class="rg">{s ? fx(s.ppg, 1) : "—"}</span><span class="rg">{s ? s.starts : "—"}</span>
   </li>; };
@@ -352,6 +355,7 @@ function Moves({ d, team, H }) {
 function YearByYear({ H, fid }) {
   const rows = teamSeasons(H, fid), strip = finishStrip(H, fid);
   const pfRank = Object.fromEntries(strip.map((s) => [s.year, s.pfRank]));
+  const handed = (OWNERS.franchises[fid] ?? []).length > 1;
   const tag = (s) => s.finish === "champion" ? <Shield filled size={14} label="Champion" /> : s.finish === "runnerUp" ? "2nd" : s.finish === "semifinal" ? "SF" : s.seed ? `#${s.seed}` : "—";
   return <Module title="Year by year" id="years">
     <ol class="finishes" aria-label="Finish each season">{strip.map((s) => <li key={s.year} class={`fin ${s.finish ?? "missed"}`}>
@@ -360,13 +364,32 @@ function YearByYear({ H, fid }) {
       <thead><tr><th class="l" scope="col">Year</th><th class="l" scope="col">Played as</th><th scope="col">Record</th><th scope="col">Finish</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.year}>
         <td class="l board-num yr"><Link href={`/season/${r.year}`} class="yr-link">{r.year}</Link></td>
-        <td class="l">{two(r.nameThen ?? H.managers[fid].name, `${fx(r.pf, 1)} PF${pfRank[r.year] ? ` · ${ordinal(pfRank[r.year])}` : ""}`)}</td>
+        <td class="l">{two(r.nameThen ?? H.managers[fid].name, `${handed ? `${ownerText(fid, r.year)} · ` : ""}${fx(r.pf, 1)} PF${pfRank[r.year] ? ` · ${ordinal(pfRank[r.year])}` : ""}`)}</td>
         <td>{two(rec(r.w, r.l, r.t), pct(r.pct))}</td>
         <td>{r.live ? <span class="s">In progress</span> : <span class="finish">{r.seed ? <Shield filled={r.finish === "champion"} size={12} label={`Seed ${r.seed}`} /> : null}
           <span class={`fv ${r.finish}`}>{FINISH[r.finish] || "Missed"}</span>{r.seed ? <span class="s">#{r.seed} seed</span> : null}</span>}</td>
       </tr>)}</tbody>
     </table>
     <p class="note">Strip: each finished season's playoff seed, or SF, 2nd and a shield for a title. PF rank is among that season's teams.</p>
+  </Module>;
+}
+
+/** Who has run this franchise, in order, with each owner's record, playoff trips and titles here. */
+function Owners({ H, fid }) {
+  const rows = franchiseOwners(H, OWNERS, fid);
+  if (!rows.length) return null;
+  return <Module title="Owners" meta={`${rows.length} owner${rows.length === 1 ? "" : "s"}`} id="owners">
+    <table class="htable"><caption class="sr-only">Owners of this franchise</caption><colgroup><col /><col style="width:22%" /><col style="width:22%" /><col style="width:16%" /></colgroup>
+      <thead><tr><th class="l" scope="col">Owner</th><th scope="col">Seasons</th><th scope="col">Record</th><th scope="col">Titles</th></tr></thead>
+      <tbody>{[...rows].reverse().map((s) => <tr key={s.from}>
+        <td class="l"><span class="v">{s.owners.map((p, i) => <Fragment key={p}>{i ? " & " : ""}<OwnerLink pid={p} /></Fragment>)}</span>
+          <span class="s">{[s.to == null ? "Current" : null,
+            s.handover?.inherited ? `inherited ${rec(s.handover.inherited.w, s.handover.inherited.l, s.handover.inherited.t)}` : null].filter(Boolean).join(" · ") || null}</span></td>
+        <td class="board-num">{yearsLabel(s.from, s.to)}</td>
+        <td><span class="v">{s.seasons ? rec(s.w, s.l, s.t) : s.live ? rec(s.live.w, s.live.l, s.live.t) : "—"}</span><span class="s">{s.seasons ? `${s.playoffs} playoff${s.playoffs === 1 ? "" : "s"}` : s.live ? "so far" : null}</span></td>
+        <td>{s.titleYears.length ? <span class="title-n"><b class="board-num">{s.titleYears.length}</b><Shield filled size={12} /></span> : <span class="muted">0</span>}</td>
+      </tr>)}</tbody></table>
+    <p class="note">Regular-season records with this franchise, this season so far included. Inherited: the team's record the year before.</p>
   </Module>;
 }
 
@@ -441,15 +464,15 @@ function Greats({ H, fid, live }) {
       <thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Player</th><th scope="col">{by === "pts" ? "All pts" : "Started"}</th><th scope="col">GS</th></tr></thead>
       <tbody>{top.map((x, i) => <tr key={x.pid}>
         <td class={`l board-num rk${i === 0 ? " gold" : ""}`}>{i + 1}</td>
-        <td class="l">{two(who(x.pid).name, [who(x.pid).pos, span(x.years), `${x.years.length} season${x.years.length === 1 ? "" : "s"}`].filter(Boolean).join(" · "))}</td>
+        <td class="l">{two(<PlayerLink pid={x.pid}>{who(x.pid).name}</PlayerLink>, [who(x.pid).pos, span(x.years), `${x.years.length} season${x.years.length === 1 ? "" : "s"}`].filter(Boolean).join(" · "))}</td>
         <td>{two(<b class="board-num big">{fx(x[by], 0)}</b>, `${fx(x[other], 0)} ${other === "pts" ? "total" : "started"}`)}</td>
         <td>{two(x.starts, `of ${x.games}`)}</td>
       </tr>)}</tbody></table>
     {best.length ? <><h3 class="label sub-h">Best single starts</h3><ul class="recl">{best.map((x, i) => <li key={i}><span class="rec-line">
-      <span class={`rr board-num${i === 0 ? " gold" : ""}`}>#{i + 1}</span><span class="rl">{who(x.pid).name}<span class="s">{x.year} wk {x.week}</span></span><span class="rvv board-num">{fx(x.pts)}</span></span></li>)}</ul></> : null}
+      <span class={`rr board-num${i === 0 ? " gold" : ""}`}>#{i + 1}</span><span class="rl"><PlayerLink pid={x.pid}>{who(x.pid).name}</PlayerLink><span class="s">{x.year} wk {x.week}</span></span><span class="rvv board-num">{fx(x.pts)}</span></span></li>)}</ul></> : null}
     <h3 class="label sub-h">Top scorer each season</h3>
     <table class="htable"><caption class="sr-only">Top scorer each season</caption><colgroup><col style="width:56px" /><col /><col style="width:22%" /></colgroup>
-      <tbody>{seasons.map((r) => <tr key={r.year}><td class="l board-num yr">{r.year}</td><td class="l">{two(who(r.pid).name, [who(r.pid).pos, r.year === live?.year ? `through week ${live.through}` : null].filter(Boolean).join(" · "))}</td><td class="board-num">{fx(r.pts, 1)}</td></tr>)}</tbody></table>
+      <tbody>{seasons.map((r) => <tr key={r.year}><td class="l board-num yr">{r.year}</td><td class="l">{two(<PlayerLink pid={r.pid}>{who(r.pid).name}</PlayerLink>, [who(r.pid).pos, r.year === live?.year ? `through week ${live.through}` : null].filter(Boolean).join(" · "))}</td><td class="board-num">{fx(r.pts, 1)}</td></tr>)}</tbody></table>
     <p class="note">Regular seasons: MFL through 2025{live ? `, then Sleeper ${live.year} through week ${live.through}` : ""}, joined by player. Started: points scored in this team's lineup; All points: everything he scored while on the roster, bench included. GS: weeks started of weeks rostered.</p>
   </Module>;
 }
@@ -489,7 +512,7 @@ function DraftRecord({ H, fid, roster }) {
         <thead><tr><th class="l" scope="col">Pick</th><th class="l" scope="col">Player</th><th scope="col">Started</th><th scope="col">Szns</th></tr></thead>
         <tbody>{shown.map((d) => <tr key={`${d.year}-${d.round}-${d.pick}`}>
           <td class={`l board-num pickno${d.round === 1 ? " gold" : ""}`}>{d.year} {d.round}.{String(d.pick).padStart(2, "0")}</td>
-          <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : <>{two(d.player.name, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}{here(d) ? <span class="here-tag">On roster</span> : status(d) ? <span class="gone-tag">{status(d)}</span> : null}</>}</td>
+          <td class="l">{d.player.id === "0000" ? <span class="s">Pick not used</span> : <>{two(<PlayerLink mfl={d.player.id}>{d.player.name}</PlayerLink>, [d.player.pos, d.player.team].filter(Boolean).join(" · "))}{here(d) ? <span class="here-tag">On roster</span> : status(d) ? <span class="gone-tag">{status(d)}</span> : null}</>}</td>
           <td>{d.player.id === "0000" ? <span class="s">—</span> : d.scored ? two(<b class="board-num big">{fx(d.startPts, 0)}</b>, `${fx(d.pts, 0)} all`) : <span class="s">On Sleeper</span>}</td>
           <td class="board-num">{d.scored ? d.seasons : "—"}</td>
         </tr>)}</tbody></table>
@@ -518,9 +541,9 @@ async function share(setNote) {
   } catch { /* dismissed */ }
 }
 
-const SECTIONS = [["season", "Season"], ["roster", "Roster"], ["capital", "Picks"], ["moves", "Moves"], ["years", "History"], ["greats", "Greats"], ["picks", "Draft"], ["trades", "Trades"], ["rivals", "Rivals"], ["records", "Records"]];
-const PHONE = ["season", "roster", "capital", "moves", "years", "greats", "picks", "trades", "rivals", "records"];
-const MAIN = ["season", "roster", "years", "picks"], SIDE = ["capital", "moves", "greats", "trades", "rivals", "records"];
+const SECTIONS = [["season", "Season"], ["roster", "Roster"], ["capital", "Picks"], ["moves", "Moves"], ["years", "History"], ["owners", "Owners"], ["greats", "Greats"], ["picks", "Draft"], ["trades", "Trades"], ["rivals", "Rivals"], ["records", "Records"]];
+const PHONE = ["season", "roster", "capital", "moves", "years", "owners", "greats", "picks", "trades", "rivals", "records"];
+const MAIN = ["season", "roster", "years", "picks"], SIDE = ["owners", "capital", "moves", "greats", "trades", "rivals", "records"];
 
 export function TeamPage({ params }) {
   useEffect(() => { ensureHistory(); ensureForecast(); }, [league.value?.completed]);
@@ -535,6 +558,7 @@ export function TeamPage({ params }) {
   const seasons = H ? teamSeasons(H, fid) : [];
   const first = seasons.length ? Math.min(...seasons.map((s) => s.year)) : 2015;
   const formerly = [...new Set(seasons.map((s) => s.nameThen).filter((n) => n && n !== name))];
+  const current = (OWNERS.franchises[fid] ?? []).find((s) => s.to == null)?.owners ?? [];
   const best = seasons.filter((s) => !s.live).sort((a, b) => b.pct - a.pct || b.pf - a.pf)[0];
 
   // History joined with this Sleeper season for this franchise, once both are loaded and the season has a final week.
@@ -545,6 +569,7 @@ export function TeamPage({ params }) {
     roster: d && team ? <Roster d={d} team={team} drafted={H ? Object.fromEntries(H.drafts.filter((x) => x.franchise === fid && XWALK[x.player.id]).map((x) => [XWALK[x.player.id], `${x.year} ${x.round}.${String(x.pick).padStart(2, "0")}`])) : null} /> : null,
     capital: d && team ? <Capital d={d} team={team} /> : null,
     moves: d && team && H && !H.liveError ? <Moves d={d} team={team} H={H} /> : null,
+    owners: H && m ? <Owners H={H} fid={fid} /> : null,
     years: H ? <YearByYear H={H} fid={fid} /> : historyError.value ? <Failed title="Couldn't load league history." /> : <Module title="Year by year" id="years"><Loading label="Loading history" /></Module>,
     greats: H && m ? <Greats H={HL} fid={fid} live={live} /> : null,
     picks: H ? <DraftRecord H={HL} fid={fid} roster={d && team && d.rosters[team.id] ? new Set(d.rosters[team.id].players) : null} /> : null,
@@ -563,7 +588,7 @@ export function TeamPage({ params }) {
       <Avatar team={team ?? m} size={72} />
       <div class="hero-who">
         <h1 class="title hero-name">{name}</h1>
-        <p class="hero-sub">@{team?.username ?? m?.username}{H ? ` · Since ${first} · ${seasons.length} seasons` : ""}{formerly.length ? ` · Formerly ${formerly.join(", ")}` : ""}</p>
+        <p class="hero-sub">{current.length ? <>{current.map((p, i) => <Fragment key={p}>{i ? " & " : ""}<OwnerLink pid={p} /></Fragment>)} · </> : null}@{team?.username ?? m?.username}{H ? ` · Since ${first} · ${seasons.length} seasons` : ""}{formerly.length ? ` · Formerly ${formerly.join(", ")}` : ""}</p>
         {years.length ? <ul class="hero-titles" aria-label={`${years.length} title${years.length === 1 ? "" : "s"}`}>{years.map((y) => <li key={y}><Shield filled size={18} /><span class="board-num">{y}</span></li>)}</ul> : null}
       </div>
     </header>

@@ -96,7 +96,6 @@ select:disabled { opacity: .45; }
 a.plate-year { color: var(--gold); min-height: 44px; }
 a.plate-year:hover { color: var(--gold-hi); }
 .plate.blank a.plate-year { color: var(--ink-3); }
-.rec-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); align-items: start; }
 
 /* Draft board (desktop) */
 .board-wrap { overflow-x: auto; border-top: 2px solid var(--gold); }
@@ -109,3 +108,98 @@ a.plate-year:hover { color: var(--gold-hi); }
 .bc-p { font: 600 13px/1.2 var(--f-text); color: var(--ink); }
 .bc-s { color: var(--ink-3); }
 .bc .team-link { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 20px; }
+
+/* One record at a time; kept to a readable width on desktop. */
+.rec-one { min-width: 0; }
+
+/* ---- Trophy room polish: reigning champion, a top-titles line, whole-plate links with the final's score. ---- */
+.tr-reign { color: var(--ink); margin-bottom: var(--s-4); }
+.tr-reign:hover { border-color: var(--gold); }
+.tr-count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.tr-count ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 var(--s-4); margin: 0; padding: 0; }
+.tr-count li { display: flex; align-items: center; gap: 6px; min-height: 44px; font: 600 15px/1.2 var(--f-plate); }
+.tr-count .more-link { margin-left: auto; }
+.tr-wall > li { display: contents; }
+.tr-wall .plate { color: var(--ink); }
+.tr-wall a.plate:hover { border-color: var(--gold); }
+.tr-wall a.plate:hover .plate-champ { color: var(--gold-hi); }
+.tr-wall .plate-year { color: var(--gold); }
+.tr-wall .plate.blank .plate-year { color: var(--ink-3); }
+.plate-score { font: 800 17px/1.2 var(--f-board); color: var(--ink); }
+.plate-score span { color: var(--ink-2); font-size: 14px; }
+.plate-score i { font-style: normal; margin-left: var(--s-2); font: 600 12px/1 var(--f-text); color: var(--ink-3); }
+@media (min-width: 1100px) { .tr-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Phones: the five History sections fit in one row, and the plates are compact. */
+@media (max-width: 520px) {
+  nav.chips[aria-label="History sections"] { gap: 4px; }
+  nav.chips[aria-label="History sections"] .chip { flex: 1 1 auto; padding: 0 var(--s-2); font-size: 13px; letter-spacing: .02em; }
+  .tr-wall .plate { padding: var(--s-3) var(--s-3) var(--s-3); column-gap: var(--s-3); }
+  .tr-wall .plate-year { font-size: 30px; }
+  .tr-wall .plate-champ { font-size: 17px; }
+  .tr-wall .plates, .tr-wall { gap: var(--s-2); }
+}
+
+/* ---- Record book polish: a picker rail on desktop, the #1 as a plate, places 2-10 as rows. ---- */
+.rec-pickwrap { position: relative; }
+.rec-pickwrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: var(--s-3); width: 28px; pointer-events: none; background: linear-gradient(to left, var(--bg), transparent); }
+a.rec-plate { display: grid; color: var(--ink); padding: var(--s-4); background: var(--surface-1); border: 1px solid var(--gold-lo); border-top: 2px solid var(--gold); }
+a.rec-plate:hover { border-color: var(--gold); }
+.rec-plate .rec-sub i { font-style: italic; color: var(--ink); }
+[data-sort="rec"] :is(.ti-cols, .ti-row) { grid-template-columns: 22px minmax(0, 1fr) 96px; }
+[data-sort="rec"] .ti-lead .v { font-size: 22px; }
+.rec-rsub { white-space: normal; }
+@media (min-width: 1000px) {
+  .rec-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+  .rec-pickwrap::after { display: none; }
+  .rec-pick { flex-direction: column; overflow: visible; margin: 0; gap: 2px; }
+  .rec-pick .chip { justify-content: start; place-items: center start; border-radius: 0; border: 0; border-left: 3px solid transparent; padding: 0 var(--s-3); background: none; color: var(--ink-2); }
+  .rec-pick .chip:hover { background: var(--surface-1); color: var(--ink); }
+  .rec-pick .chip[aria-pressed="true"] { background: var(--surface-1); border-left-color: var(--gold); color: var(--gold-hi); }
+  [data-sort="rec"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(0, 1fr) 140px; }
+  [data-sort="rec"] .ti-lead .v { font-size: 26px; }
+}
+
+/* ---- Trades polish: lens rows, a by-year bar strip that filters the log, asset chips, year dividers. ---- */
+.tr-by { margin-top: var(--s-3); }
+[data-sort="trades"] :is(.ti-cols, .ti-row) { grid-template-columns: 22px minmax(0, 1fr) 56px 60px; }
+[data-sort="trades"] .ti-cols .h-team, [data-sort="pairs"] .ti-cols .h-team { grid-column: 1 / 3; }
+[data-sort="pairs"] :is(.ti-cols, .ti-row) { grid-template-columns: 22px minmax(0, 1fr) 72px 60px; }
+[data-sort="pairs"] .ti-name .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+@media (min-width: 900px) {
+  [data-sort="trades"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(0, 1fr) 130px 130px 90px 90px; }
+  [data-sort="pairs"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(0, 1fr) 120px 90px; }
+}
+.tr-years { list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin: 0 0 var(--s-4); padding: 0; }
+.tr-ybar { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; min-height: 44px; }
+.tr-bar { display: flex; align-items: flex-end; height: 56px; border-radius: 3px; background: var(--surface-1); overflow: hidden; }
+.tr-bar i { display: block; width: 100%; background: var(--ink-3); border-radius: 3px 3px 0 0; }
+.tr-ybar:hover .tr-bar i, .tr-ybar[aria-pressed="true"] .tr-bar i { background: var(--gold); }
+.tr-ybar b { text-align: center; font-size: 13px; color: var(--ink); }
+.tr-y { text-align: center; font: 700 11px/1 var(--f-board); color: var(--ink-3); }
+.tr-ybar[aria-pressed="true"] .tr-y { color: var(--gold-hi); }
+.tr-ybar:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.tlog-year { padding: var(--s-4) 0 var(--s-1); font-size: 20px; color: var(--gold); border-bottom: 2px solid var(--gold-lo); }
+.achips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.achip { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 3px; background: var(--surface-2); font: 500 13px/1.25 var(--f-text); color: var(--ink); }
+.achip.pick { background: none; box-shadow: inset 0 0 0 1px var(--gold-lo); color: var(--gold-hi); font-family: var(--f-board); font-weight: 700; letter-spacing: .02em; }
+.achip.faab { background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); }
+.tteam .s { font: var(--t-sub); color: var(--ink-2); }
+
+/* ---- Drafts polish: year rail, first-pick plate, picks as rows, round tabs on phones. ---- */
+button.dr-y { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 var(--s-2);
+  font: 700 16px/1 var(--f-board); color: var(--ink-3); position: relative; }
+button.dr-y[aria-pressed="true"] { color: var(--gold-hi); }
+button.dr-y[aria-pressed="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--gold); }
+.dr-first { display: flex; flex-direction: column; gap: 4px; margin: 0 0 var(--s-4); padding: var(--s-4); background: var(--surface-1); border: 1px solid var(--gold-lo); border-top: 2px solid var(--gold); }
+.dr-first .label { color: var(--gold); }
+.dr-name { font: 700 24px/1.15 var(--f-plate); color: var(--gold-hi); }
+.dr-name .player-link { display: inline-block; padding: 10px 0; margin: -10px 0; }
+.dr-first .s { font: var(--t-sub); color: var(--ink-2); }
+[data-sort="picks"] :is(.ti-cols, .ti-row) { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 42%); }
+[data-sort="picks"] .ti-pos.pk { font-size: 16px; text-align: left; }
+[data-sort="picks"] .ti-pos.pk i { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); }
+[data-sort="picks"] .ti-pos.gold { color: var(--gold); }
+[data-sort="picks"] .ti-name .player-link, [data-sort="picks"] .ti-cell .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+[data-sort="picks"] .ti-cell .v { font: 600 14px/1.2 var(--f-text); white-space: normal; text-align: right; }
+.dr-year .tlog-year { margin-top: var(--s-2); }
+.bc-p .player-link { color: var(--ink); }

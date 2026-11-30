@@ -81,3 +81,7 @@ button { font: inherit; color: inherit; }
 /* Anchored sections (rules, team pages) land below the sticky bars. */
 html { scroll-padding-top: 128px; }
 @media (min-width: 900px) { html { scroll-padding-top: 88px; } }
+
+/* A player name that opens his player page. */
+.player-link { color: inherit; }
+.player-link:hover { color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; }

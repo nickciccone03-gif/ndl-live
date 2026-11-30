@@ -138,6 +138,19 @@ export function seasonBracket(H, year) {
   return weeks.map((w) => ({ week: w, games: games.filter((g) => g.week === w) }));
 }
 
+/**
+ * A season's title game: champion and runner-up with their final scores and seeds, or null before it's played.
+ * From the championship bracket's "F" game, so it matches the plates.
+ */
+export function seasonFinal(H, year) {
+  const s = H.seasons.find((x) => x.year === year);
+  const g = H.games.playoff.find((x) => x.year === year && x.kind === "F");
+  if (!s?.champion || !g) return null;
+  const champAt = g.a === s.champion ? "a" : "b", other = champAt === "a" ? "b" : "a";
+  return { year, champion: s.champion, runnerUp: g[other], cp: g[`${champAt}p`], rp: g[`${other}p`],
+    cseed: s.seeds?.[s.champion] ?? null, rseed: s.seeds?.[g[other]] ?? null, week: g.week };
+}
+
 /** A season's four marks: high and low score (no empty-lineup zeros), closest game and biggest blowout. */
 export function seasonMarks(H, year) {
   const all = [...H.games.regular, ...H.games.playoff].filter((g) => g.year === year);

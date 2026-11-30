@@ -1,0 +1,28 @@
+/* Search: a button in the top bar, and a dialog over the page (a sheet on phones, a centred panel on desktop). */
+.sr-open-btn { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); color: var(--ink-2); flex: none; }
+.sr-open-btn:hover { color: var(--gold-hi); background: var(--surface-1); }
+.sr-open-btn:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+html.sr-open { overflow: hidden; }
+
+.sr-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .66); display: flex; align-items: flex-start; justify-content: center; }
+.sr-dialog { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg); }
+.sr-bar { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-bottom: 2px solid var(--gold); color: var(--ink-2); }
+.sr-input { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; color: var(--ink); font: 500 17px/1.2 var(--f-text); }
+.sr-input::placeholder { color: var(--ink-3); }
+.sr-input::-webkit-search-cancel-button { display: none; }
+.sr-close { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink-2); }
+.sr-close:hover { color: var(--ink); }
+.sr-body { flex: 1; overflow-y: auto; padding: var(--s-2) var(--s-3) var(--s-6); }
+.sr-hint { margin: var(--s-4) var(--s-1); font: var(--t-sub); font-size: 14px; color: var(--ink-2); }
+.sr-group h3 { margin: var(--s-4) var(--s-1) var(--s-1); color: var(--gold); }
+.sr-item { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; padding: var(--s-2) var(--s-2); border-radius: 4px; color: var(--ink); }
+.sr-item.on { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--gold); }
+.sr-label { font: 600 15px/1.25 var(--f-text); }
+.sr-item.on .sr-label { color: var(--gold-hi); }
+.sr-sub { font: var(--t-sub); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+@media (min-width: 900px) {
+  .sr-backdrop { padding-top: 10vh; }
+  .sr-dialog { width: 640px; height: auto; max-height: 72vh; border: 1px solid var(--line-2); border-radius: 6px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); overflow: hidden; }
+  .sr-body { max-height: calc(72vh - 66px); }
+}

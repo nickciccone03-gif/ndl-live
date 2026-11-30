@@ -894,3 +894,24 @@ Homepage review fixes and notes:
   - the odds-loading layout: rows at final height (a loader shows instead)
 - **Known gaps:**
   - Past weeks show today's seeds and records.
+
+## 13. Owners, players, search and the History polish (2026-11-30)
+
+- **Ownership** (`data/owners.json`, `owners.js`). History credits people, not franchises: plates, the title count, the record book, season pages and rivalries all name whoever ran the team that year.
+  - Owner pages (`#/owner/:pid`) carry a career strip, four facts with league ranks, Versus (person against person), changes of hands, season by season, and their record-book entries.
+  - A league rank shows only in the top half, and rates need 3 seasons.
+  - Records count every game, the live season so far included. Titles, finals and playoff trips count finished seasons only.
+- **History polish** (Fable review).
+  - The section tabs are Trophy room · All-time · Records · Trades · Drafts. All-time is the owners lens list (Titles, Record, Playoffs, Tenure, Table); the franchise table is a switch inside Table.
+  - The trophy room has a reigning-champion plate and whole-plate links with the final score and seeds.
+  - The record book has a side menu on desktop, the #1 entry as a plate and the rest as rows.
+  - Trades have an Owners/Franchises lens with by-year bars and asset chips.
+  - Drafts have a year strip, a first-pick plate and round tabs on phones.
+  - Season pages have a year strip, a champion plate with tiles, standings as rows, byes in the bracket and the marks as tiles.
+- **Players.** Player pages (`#/player/<Sleeper id or team code>`, or `#/player/m<MFL id>`) are ported in shape from Dynasty Command but run on this site's own data only.
+  - Each page has a roster plate, a career strip, four facts, a week-by-week strip for this season, points by owner as rows and one moves timeline. The timeline includes "changed teams" rows where MFL's waiver and free-agent moves weren't kept.
+  - Regular seasons only; no best-weeks section (owner's call).
+  - The Players tab is the third Teams sub-tab, with All-time, This season and Traded lenses, position chips and an Everyone/Rostered now filter.
+- **Search** (`src/ui/search.jsx`): the top bar's magnifier, `/` or Ctrl/Cmd+K. It covers players, owners, teams by every name they've had, seasons and the bylaws, all from data already in the browser.
+- **Ticker:** a TV bottom line. One matchup at a time is stacked with an F when final, then its starters scroll past before the next matchup.
+- **Trade deadline:** a countdown at the top of the homepage to week 13's first kickoff, read from ESPN. It hides after kickoff. The bylaws don't state the deadline yet.

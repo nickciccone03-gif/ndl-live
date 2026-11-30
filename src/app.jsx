@@ -6,6 +6,9 @@ import { SeasonPage } from "./pages/season.jsx";
 import { TeamsIndex, TeamPage } from "./pages/teams.jsx";
 import { RivalsPage, RivalryPage } from "./pages/rivals.jsx";
 import { HistoryPage } from "./pages/history.jsx";
+import { OwnerPage } from "./pages/owner.jsx";
+import { PlayerPage } from "./pages/player.jsx";
+import { PlayersPage } from "./pages/players.jsx";
 import { RulesPage } from "./pages/rules.jsx";
 import { Scores } from "./pages/scores.jsx";
 import { StandingsPage } from "./pages/standings.jsx";
@@ -29,6 +32,9 @@ export function App() {
         <Route path="/history" component={HistoryPage} />
         <Route path="/history/:sub" component={HistoryPage} />
         <Route path="/season/:year" component={SeasonPage} />
+        <Route path="/owner/:pid" component={OwnerPage} />
+        <Route path="/players" component={PlayersPage} />
+        <Route path="/player/:id" component={PlayerPage} />
         <Route path="/rules" component={RulesPage} />
         <Route path="/rules/:section" component={RulesPage} />
         <Route component={NotFound} />

@@ -1,0 +1,20 @@
+/* Players tab: the Teams lens list with a small headshot column. */
+.pp-filters { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); margin-top: var(--s-3); }
+.pp-filters .chips.inline { margin-bottom: var(--s-2); }
+.pp-filters .chip { min-width: 44px; }
+.pp-shot { display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--surface-2); }
+.pp-shot img { width: 100%; height: 100%; object-fit: cover; }
+[data-sort^="pp-"] :is(.ti-cols, .ti-row) { grid-template-columns: 26px 32px minmax(0, 1fr) 56px 64px; }
+[data-sort^="pp-"] .ti-pos { font-size: 16px; }
+@media (min-width: 900px) {
+  [data-sort="pp-alltime"] :is(.ti-cols, .ti-row) { grid-template-columns: 36px 36px minmax(0, 1fr) minmax(0, 1fr) 80px 88px 80px 104px; }
+  [data-sort="pp-season"] :is(.ti-cols, .ti-row) { grid-template-columns: 36px 36px minmax(0, 1fr) minmax(0, 1fr) 96px 110px 110px; }
+  [data-sort="pp-traded"] :is(.ti-cols, .ti-row) { grid-template-columns: 36px 36px minmax(0, 1fr) minmax(0, 1fr) 110px 96px 110px; }
+  .pp-own { display: none !important; }
+  .pp-shot { width: 36px; height: 36px; }
+}
+/* Whose roster he's on now: in the sub-line on phones, its own column on desktop. */
+.pp-own { color: var(--ink); }
+.pp-own::before { content: "· "; color: var(--ink-2); }
+.pp-own.fa { color: var(--ink-3); }
+.pp-by .v { font: 600 14px/1.2 var(--f-text); white-space: normal; }

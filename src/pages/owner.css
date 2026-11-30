@@ -1,0 +1,90 @@
+/* Owner page: hero line, career strip, versus chips, live chip. Tables and facts come from history.css and teams.css. */
+.oh-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-1); }
+.oh-status { display: inline-grid; place-items: center; height: 24px; padding: 0 var(--s-2); border-radius: 3px; background: var(--gold); color: var(--gold-ink);
+  font: 800 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.oh-status.former { background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); }
+.oh-team { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink); font: 600 15px/1.2 var(--f-text); }
+.oh-team:hover span { color: var(--gold-hi); }
+.oh-with { font: var(--t-sub); color: var(--ink-2); }
+.oh-with a { display: inline-block; padding: 15px 0; margin: -15px 0; }
+.oh-plates { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; }
+.oh-plates li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.oh-plates .board-num { font-size: 14px; font-weight: 700; }
+.oh-plates .won .board-num { color: var(--gold); }
+.oh-plates .lost .board-num { color: var(--ink-3); }
+.oh-plates .lost .shield path { fill: none; stroke: var(--ink-3); }
+
+/* Career strip: one column per league season. */
+.cstrip { margin: 0 0 var(--s-5); }
+.cs-cells, .cs-stints { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; }
+.cs-cells { list-style: none; margin: 0; padding: 0; }
+.cs-cell a, .cs-cell.off { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 44px; color: var(--ink-2); }
+.cs-bar { position: relative; display: flex; align-items: flex-end; height: 64px; border-radius: 3px; background: var(--surface-1); overflow: hidden; }
+.cs-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 50%; height: 1px; background: var(--line-2); }
+.cs-bar i { display: block; width: 100%; background: var(--ink-3); border-radius: 3px 3px 0 0; }
+.cs-cell.won .cs-bar i { background: var(--gold); }
+.cs-cell.live .cs-bar { box-shadow: inset 0 0 0 1px var(--line-2); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--surface-1) 4px 8px); }
+.cs-cell.live .cs-bar i { background: var(--ink-3); opacity: .6; }
+.cs-cell a:hover .cs-bar i { background: var(--gold-hi); }
+.cs-cell.off .cs-bar, .cs-cell.off::before { display: none; }
+.cs-cell.off { justify-content: flex-end; opacity: .45; }
+.cs-mark { display: grid; place-items: center; height: 15px; }
+.cs-yr { text-align: center; font: 700 11px/1 var(--f-board); letter-spacing: .02em; color: var(--ink-3); }
+.cs-cell:not(.off) .cs-yr { color: var(--ink-2); }
+.cs-stints { margin-top: var(--s-2); }
+.cs-stint { min-width: 0; border-top: 2px solid var(--gold); padding-top: 4px; }
+.cs-stint span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1.2 var(--f-text); color: var(--ink-2); }
+
+.basis { margin: 0 0 var(--s-2); color: var(--ink-2); }
+.live-chip { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; margin: 0 0 var(--s-4); padding: 0 var(--s-3); border-radius: 4px;
+  background: var(--surface-1); color: var(--ink); font: var(--t-sub); font-size: 13px; }
+.live-chip b { font-size: 15px; }
+.live-chip:hover { background: var(--surface-2); }
+
+/* Versus chips: the three answers above the table. */
+.vs-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin-bottom: var(--s-4); }
+.vs-chip { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: var(--s-2) var(--s-3); border-radius: 4px; background: var(--surface-1); color: var(--ink); }
+.vs-chip:hover { background: var(--surface-2); }
+.vs-chip .vs-name { font: 600 13px/1.2 var(--f-text); overflow-wrap: anywhere; }
+.vs-chip b { font-size: 18px; }
+.vs-chip.up b { color: var(--win); }
+.vs-chip.down b { color: var(--loss); }
+
+.of-fin { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.of-top { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.of-fin .s { font: var(--t-sub); color: var(--ink-2); text-align: right; white-space: normal; }
+
+@media (min-width: 900px) {
+  .cs-bar { height: 88px; }
+  .cs-yr { font-size: 12px; }
+  .cs-stint span { font-size: 12px; }
+}
+
+/* Owners index: the Teams lens list without avatars, with current/former group headers. */
+[data-sort^="o-"] :is(.ti-cols, .ti-row) { grid-template-columns: 22px minmax(0, 1fr) 52px 64px; }
+[data-sort^="o-"] .ti-cols .h-team { grid-column: 1 / 3; }
+.ti-group { padding: var(--s-4) var(--s-1) var(--s-2); font: 700 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--line); }
+.note.few a { display: inline-block; padding: 15px 0; margin: -15px 0; }
+@media (min-width: 900px) {
+  [data-sort="o-titles"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(200px, 300px) minmax(160px, 1fr) minmax(120px, 1fr) 72px 72px 84px; }
+  [data-sort="o-record"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(200px, 300px) 96px 72px 96px minmax(180px, 1fr) 84px; }
+  [data-sort="o-playoffs"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(200px, 300px) 96px 72px 72px minmax(72px, 1fr) 84px; }
+  [data-sort^="o-"] .ti-cols .h-team { grid-column: 1 / 3; }
+}
+
+/* Tenure: franchise lanes across the seasons, one segment per owner. Scrolls inside its own box on phones. */
+.tenure-wrap { overflow-x: auto; margin: var(--s-4) 0 0; }
+.tenure { display: grid; grid-template-columns: 150px repeat(var(--n), minmax(46px, 1fr)); gap: 4px 2px; min-width: 720px; align-items: stretch; }
+.tn-y { text-align: center; font-size: 12px; color: var(--ink-3); padding-bottom: var(--s-1); }
+.tn-team { display: flex; align-items: center; min-height: 44px; padding-right: var(--s-2); font: 600 13px/1.2 var(--f-text); color: var(--ink); }
+.tn-team:hover { color: var(--gold-hi); }
+.tn-seg { display: flex; align-items: center; min-width: 0; min-height: 44px; padding: 0 var(--s-2); border-radius: 3px; background: var(--surface-2); color: var(--ink);
+  box-shadow: inset 2px 0 0 var(--line-2); }
+.tn-seg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1.2 var(--f-text); }
+.tn-seg.now { background: var(--surface-3); box-shadow: inset 2px 0 0 var(--gold); }
+.tn-seg:hover { background: var(--surface-3); }
+.tn-seg:hover span { color: var(--gold-hi); }
+@media (min-width: 900px) { .tenure { grid-template-columns: 200px repeat(var(--n), minmax(0, 1fr)); } .tn-seg span { font-size: 13px; } }
+
+/* Trophy room title count: record in title games. */
+.tc-fin { font: var(--t-sub); color: var(--ink-2); }

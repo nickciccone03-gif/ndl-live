@@ -87,13 +87,13 @@ export async function checkPlayoffs(base, browser) {
       const logged = [];
       page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|espn/i.test(m.text())) logged.push(m.text()); });
       await page.goto(`${base}#/season/2026`);
-      await page.waitForFunction(() => document.querySelector("#table tbody tr.missed") || document.querySelector("#live"), null, { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(() => document.querySelector("#table li.seeded") || document.querySelector("#live"), null, { timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(800);
       const season = await page.evaluate(() => {
-        const rows = [...document.querySelectorAll("#table tbody tr")], cut = rows.findIndex((r) => r.classList.contains("missed"));
+        const seededRows = document.querySelectorAll("#table li.seeded").length, restRows = document.querySelectorAll("#table li.missed-row").length;
         // A bracket side shows its seed; an empty one is a team playing the bracket without a seed.
-        const unseeded = [...document.querySelectorAll("#bracket .bg-side")].filter((e) => !e.querySelector(".bg-seed")?.textContent.trim()).map((e) => e.querySelector(".team-link")?.textContent?.trim());
-        return { live: !!document.querySelector("#live"), seeded: cut, rest: cut < 0 ? 0 : rows.length - cut - 1, meta: document.querySelector("#table .meta")?.textContent ?? "",
+        const unseeded = [...document.querySelectorAll("#bracket .bg-side")].filter((e) => !e.querySelector(".bg-seed")?.textContent.trim()).map((e) => e.querySelector(".bg-name")?.textContent?.trim());
+        return { live: !!document.querySelector("#live"), seeded: seededRows, rest: restRows, meta: document.querySelector("#table .meta")?.textContent ?? "",
           rounds: document.querySelectorAll("#bracket .round").length, unseeded: [...new Set(unseeded)] };
       });
       const wantRounds = { "qf-live": 0, "qf-soon": 0, "sf-live": 1, final: 3, after: 3 }[sc.name]; // rounds with a scored week

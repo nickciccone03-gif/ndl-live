@@ -129,6 +129,9 @@
 .copied { font: 700 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .hero { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--s-4); align-items: start; margin-bottom: var(--s-6); }
 .hero-name { margin: 0 0 var(--s-2); }
+.owner-hero { grid-template-columns: minmax(0, 1fr); }
+/* Names linked in the line under a title: 44px tall to tap without moving the line. */
+.hero-sub a { display: inline-block; padding: 14px 0; margin: -14px 0; }
 .hero-sub { margin: 0; font: var(--t-sub); font-size: 13px; color: var(--ink-2); }
 .hero-titles { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; }
 .hero-titles li { display: flex; flex-direction: column; align-items: center; gap: 4px; }

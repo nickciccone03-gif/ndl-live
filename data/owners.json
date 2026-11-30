@@ -1,0 +1,187 @@
+{
+  "_readme": "Who ran each franchise, by season: people (id to name) and each franchise's stints. A stint with no \"to\" is still running; two owners on one stint are co-owners. Every season a franchise played needs exactly one stint (tests/owners.test.js).",
+  "people": {
+    "tonyc": "Tony Ciccone",
+    "shaneg": "Shane Giongo",
+    "mattw": "Matt Willis",
+    "nelloc": "Nello Ciccone",
+    "erich": "Eric Harrison",
+    "alexd": "Alex DiGenova",
+    "cja": "CJ Accardi",
+    "jakeh": "Jake Hamill",
+    "mattc": "Matt Cameron",
+    "mikek": "Mike Kolojay",
+    "daltonb": "Dalton Baum",
+    "martya": "Marty Accardi",
+    "antdibart": "Ant Dibartolo",
+    "jimi": "Jim Ivins",
+    "antdeliz": "Ant Delizzio",
+    "steveo": "Steve Ostrander",
+    "mikeyd": "Mikey D",
+    "antdiorio": "Ant Diorio",
+    "nickc": "Nick Ciccone",
+    "stevej": "Steve Januzelli",
+    "jared": "Jared Mullen"
+  },
+  "franchises": {
+    "0001": [
+      {
+        "from": 2015,
+        "to": 2016,
+        "owners": [
+          "stevej"
+        ]
+      },
+      {
+        "from": 2017,
+        "owners": [
+          "tonyc"
+        ]
+      }
+    ],
+    "0002": [
+      {
+        "from": 2015,
+        "owners": [
+          "shaneg"
+        ]
+      }
+    ],
+    "0003": [
+      {
+        "from": 2015,
+        "owners": [
+          "mattw"
+        ]
+      }
+    ],
+    "0004": [
+      {
+        "from": 2015,
+        "owners": [
+          "nelloc"
+        ]
+      }
+    ],
+    "0005": [
+      {
+        "from": 2015,
+        "owners": [
+          "erich"
+        ]
+      }
+    ],
+    "0006": [
+      {
+        "from": 2015,
+        "to": 2025,
+        "owners": [
+          "alexd"
+        ]
+      },
+      {
+        "from": 2026,
+        "owners": [
+          "cja"
+        ]
+      }
+    ],
+    "0007": [
+      {
+        "from": 2015,
+        "to": 2021,
+        "owners": [
+          "jared"
+        ]
+      },
+      {
+        "from": 2022,
+        "owners": [
+          "jakeh"
+        ]
+      }
+    ],
+    "0008": [
+      {
+        "from": 2015,
+        "to": 2016,
+        "owners": [
+          "mattc"
+        ]
+      },
+      {
+        "from": 2017,
+        "to": 2022,
+        "owners": [
+          "mikek"
+        ]
+      },
+      {
+        "from": 2023,
+        "to": 2024,
+        "owners": [
+          "daltonb"
+        ]
+      },
+      {
+        "from": 2025,
+        "owners": [
+          "martya"
+        ]
+      }
+    ],
+    "0009": [
+      {
+        "from": 2015,
+        "to": 2016,
+        "owners": [
+          "antdibart"
+        ]
+      },
+      {
+        "from": 2017,
+        "owners": [
+          "jimi"
+        ]
+      }
+    ],
+    "0010": [
+      {
+        "from": 2015,
+        "to": 2015,
+        "owners": [
+          "antdeliz"
+        ]
+      },
+      {
+        "from": 2016,
+        "to": 2022,
+        "owners": [
+          "steveo"
+        ]
+      },
+      {
+        "from": 2023,
+        "owners": [
+          "mikeyd"
+        ]
+      }
+    ],
+    "0011": [
+      {
+        "from": 2015,
+        "owners": [
+          "antdiorio"
+        ]
+      }
+    ],
+    "0012": [
+      {
+        "from": 2015,
+        "owners": [
+          "nickc"
+        ]
+      }
+    ]
+  }
+}

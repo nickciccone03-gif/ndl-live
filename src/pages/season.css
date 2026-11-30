@@ -31,3 +31,83 @@
 .year-nav .step { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); border: 1px solid var(--line-2); color: var(--ink); background: var(--surface-1); }
 .year-nav .step:hover { border-color: var(--gold); color: var(--gold-hi); }
 .year-nav .step.off { opacity: .3; }
+
+/* ---- Season polish (History review): year rail, champion plate with tiles, standings rows, byes, mark tiles. ---- */
+.yr-rail { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 0 0 var(--s-4); border-bottom: 1px solid var(--line); }
+.yr-rail::-webkit-scrollbar { display: none; }
+.yr-step { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 var(--s-2); font: 700 16px/1 var(--f-board); color: var(--ink-3); position: relative; }
+.yr-step:hover { color: var(--ink); }
+.yr-step[aria-current] { color: var(--gold-hi); }
+.yr-step[aria-current]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--gold); }
+
+.sp-plate { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); padding: var(--s-4); background: var(--surface-1); border: 1px solid var(--gold-lo);
+  box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4px var(--line-2); }
+.sp-plate.live { border-style: dashed; border-color: var(--line-2); box-shadow: none; }
+.sp-champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sp-k { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
+.sp-plate.live .sp-k { color: var(--ink-2); }
+.sp-name { font: 700 26px/1.1 var(--f-plate); color: var(--gold-hi); }
+.sp-name .team-link { color: var(--gold-hi); display: inline-block; padding: 8px 0; margin: -8px 0; }
+.sp-name.dim { color: var(--ink-2); }
+.sp-team { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0; font: italic 400 15px/1.2 var(--f-text); color: var(--ink); }
+.sp-over { font: var(--t-sub); color: var(--ink-2); }
+.sp-over a { display: inline-block; padding: 15px 0; margin: -15px 0; }
+.sp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.sp-tiles div { min-width: 0; }
+.sp-tiles dt { margin-bottom: 4px; }
+.sp-tiles dd { margin: 0; font: 800 26px/1 var(--f-board); color: var(--ink); white-space: nowrap; }
+.sp-tiles dd span { font-size: 16px; color: var(--ink-2); }
+.sp-go { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font: 700 16px/1 var(--f-board); color: var(--gold-hi); text-transform: uppercase; letter-spacing: .06em; }
+@media (min-width: 900px) {
+  .sp-plate { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; padding: var(--s-5) var(--s-6); }
+  .sp-tiles { border-top: 0; padding-top: 0; border-left: 1px solid var(--line); padding-left: var(--s-5); }
+  .sp-name { font-size: 32px; }
+  .sp-tiles dd { font-size: 30px; }
+}
+
+/* Final standings as ranked rows (the Teams lens row, no avatar). */
+[data-sort="season"] :is(.ti-cols, .ti-row) { grid-template-columns: 22px minmax(0, 1fr) 64px 76px; }
+[data-sort="season"] .ti-cols .h-team { grid-column: 1 / 3; }
+[data-sort="season"] .ti-lead .v { font-size: 22px; }
+.sp-sub { gap: 4px 6px; }
+.sp-then { color: var(--ink-2); }
+.fin-chip { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 700 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.fin-chip.won { background: var(--gold); box-shadow: none; color: var(--gold-ink); }
+.fin-chip.won .shield path { fill: var(--gold-ink); stroke: none; }
+.fin-chip.lost { color: var(--ink); }
+.fin-chip.new { box-shadow: inset 0 0 0 1px var(--gold-lo); color: var(--gold); }
+@media (min-width: 900px) {
+  [data-sort="season"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(0, 1fr) 110px 110px 120px; }
+  [data-sort="season"] .ti-lead .v { font-size: 28px; }
+}
+
+/* Bracket sides are whole-row links; a bye is its own card. */
+.bg-side { color: var(--ink-2); }
+.bg-side:hover { background: var(--surface-2); }
+.bg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/1.2 var(--f-text); }
+.bg-side.won .bg-name { color: var(--ink); font-weight: 600; }
+.bgame.bye { border-style: dashed; background: none; }
+.bg-bye { color: var(--ink-3); }
+
+/* Season marks: four tiles, 2 by 2 on phones. */
+.sp-marks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+.sp-mark { display: flex; flex-direction: column; gap: 4px; min-height: 44px; height: 100%; padding: var(--s-3); border-radius: 4px; background: var(--surface-1); color: var(--ink); }
+.sp-mark:hover { background: var(--surface-2); }
+.sp-mark b { font-size: 30px; line-height: 1; color: var(--gold-hi); }
+.sp-mw { font: 600 14px/1.2 var(--f-text); }
+.sp-mark .s { font: var(--t-sub); color: var(--ink-2); }
+@media (min-width: 900px) { .sp-marks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Trades and the first round. */
+.sp-trades { list-style: none; margin: 0 0 var(--s-3); padding: 0; }
+.sp-trades li { display: grid; grid-template-columns: 1fr; gap: var(--s-2); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 640px) { .sp-trades li { grid-template-columns: 1fr 1fr; gap: var(--s-5); } }
+.sp-tside { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sp-tteam { font: 600 14px/1.3 var(--f-text); color: var(--ink); }
+.sp-tgot { font: var(--t-sub); color: var(--ink-2); }
+.sp-draft { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; grid-template-columns: 1fr; column-gap: var(--s-6); }
+@media (min-width: 900px) { .sp-draft { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(6, auto); } }
+.sp-draft li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--s-3); align-items: center; min-height: 52px; border-bottom: 1px solid var(--line); }
+.sp-dp { display: flex; flex-direction: column; min-width: 0; }
+.sp-dp .v { font: 600 14px/1.25 var(--f-text); } .sp-dp .s { font: var(--t-sub); color: var(--ink-2); }

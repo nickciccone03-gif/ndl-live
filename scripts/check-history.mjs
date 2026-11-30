@@ -28,3 +28,14 @@ const xwalk = JSON.parse(fs.readFileSync(new URL("../data/players-xwalk.json", i
 const unlinked = Object.entries(h.players).filter(([id]) => id !== "0000" && !xwalk[id]);
 console.log(`Crosswalk: ${Object.keys(h.players).length - 1 - unlinked.length} of ${Object.keys(h.players).length - 1} history players linked to Sleeper; unlinked: ${unlinked.map(([, p]) => p.name).join(", ") || "none"}`);
 if (unlinked.length > 5) { console.error("more than 5 history players have no Sleeper id: rerun scripts/build-xwalk.mjs"); process.exitCode = 1; }
+// Ownership (data/owners.json): every franchise-season played has exactly one stint, and the titles credited to people
+// add up to the seasons with a champion.
+const { ownershipProblems, peopleRecords } = await import("../owners.js");
+const O = JSON.parse(fs.readFileSync(new URL("../data/owners.json", import.meta.url), "utf8"));
+const played = {};
+for (const g of [...d.games.regular, ...d.games.playoff]) for (const f of [g.a, g.b]) (played[f] ??= new Set()).add(g.year);
+const problems = ownershipProblems(O, Object.fromEntries(Object.entries(played).map(([f, ys]) => [f, [...ys]])));
+const ppl = peopleRecords(d, O), titles = ppl.reduce((n, p) => n + p.titles, 0), champs = d.seasons.filter((s) => s.champion).length;
+console.log(`Owners: ${ppl.length} people, ${titles} titles credited of ${champs}; ${problems.length} problem(s)`);
+if (problems.length) { console.error("owners.json:", problems.join("; ")); process.exitCode = 1; }
+if (titles < champs) { console.error("titles credited to people don't cover every champion"); process.exitCode = 1; }
