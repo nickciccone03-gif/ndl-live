@@ -369,3 +369,20 @@ export function bracketRounds(d) {
     games: main.filter((g) => g.r === r).sort((a, b) => a.m - b.m).map((g) => ({ m: g.m, a: side(g.t1, g.t1_from), b: side(g.t2, g.t2_from), winner: g.w ?? null })),
   }));
 }
+
+/**
+ * The bylaws re-seed after the quarterfinals: seed 1 plays the lowest seed left and seed 2 the highest (seeds are the
+ * standings rank). Once both quarterfinals have winners and Sleeper has set the semifinals, whether its pairings
+ * match; null until then.
+ */
+export function semisAgree(d) {
+  const main = mainBracket(d.bracket), qf = main.filter((g) => g.r === 1), sf = main.filter((g) => g.r === 2);
+  if (qf.length !== 2 || qf.some((g) => g.w == null) || sf.length !== 2 || sf.some((g) => g.t1 == null || g.t2 == null)) return null;
+  const rank = (id) => d.byId[id]?.rank ?? 99;
+  const byes = sf.flatMap((g) => [g.t1_from ? null : g.t1, g.t2_from ? null : g.t2]).filter((id) => id != null && !qf.some((q) => q.w === id));
+  const [one, two] = [...byes].sort((a, b) => rank(a) - rank(b));
+  const left = qf.map((g) => g.w).sort((a, b) => rank(a) - rank(b));
+  const expected = [[one, left[1]], [two, left[0]]];
+  const has = (a, b) => sf.some((g) => (g.t1 === a && g.t2 === b) || (g.t1 === b && g.t2 === a));
+  return { ok: expected.every(([a, b]) => has(a, b)), expected };
+}

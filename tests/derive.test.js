@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { historyFromData } from "../history.js";
-import { ranksBy, teamWeeks, rivalry, teamSeasons, rivalsOf, teamRecords, weekPulse, weekLeaders, playoffWeek, bracketRounds } from "../derive.js";
+import { ranksBy, teamWeeks, rivalry, teamSeasons, rivalsOf, teamRecords, weekPulse, weekLeaders, playoffWeek, bracketRounds, semisAgree } from "../derive.js";
 
 // A three-team league, hand-built so every number below can be checked by eye.
 const tiny = {
@@ -179,4 +179,15 @@ describe("playoffWeek and bracketRounds", () => {
     expect(r.map((x) => [x.label, x.week, x.games.length])).toEqual([["Quarterfinals", 15, 2], ["Semifinals", 16, 2], ["Championship", 17, 1]]);
     expect(r[1].games[0]).toMatchObject({ a: { team: T[1] }, b: { from: "Winner" } });
   });
+});
+
+describe("semisAgree", () => {
+  const T = Object.fromEntries([1, 2, 3, 4, 5, 6].map((id) => [id, { id, rank: id }]));
+  const base = [{ m: 1, r: 1, t1: 3, t2: 6, w: 3 }, { m: 2, r: 1, t1: 4, t2: 5, w: 5 }];
+  it("expects 1 v the lowest seed left and 2 v the highest", () => {
+    const good = semisAgree({ byId: T, bracket: [...base, { m: 3, r: 2, t1: 1, t2: 5 }, { m: 4, r: 2, t1: 2, t2: 3 }] });
+    expect(good).toEqual({ ok: true, expected: [[1, 5], [2, 3]] });
+    expect(semisAgree({ byId: T, bracket: [...base, { m: 3, r: 2, t1: 1, t2: 3 }, { m: 4, r: 2, t1: 2, t2: 5 }] }).ok).toBe(false);
+  });
+  it("waits for both quarterfinals", () => expect(semisAgree({ byId: T, bracket: [{ ...base[0], w: null }, base[1], { m: 3, r: 2, t1: 1, t2: null }] })).toBeNull());
 });

@@ -164,7 +164,7 @@ function simulate(key, d, inp, P, liveFinals) {
 }
 effect(() => {
   const d = league.value, inp = forecastInputs.value, P = players.value, H = history.value;
-  if (!d || !inp || !P || inp.completed !== d.completed) { liveKey = baseKey = null; seasonOdds.value = null; baseOdds.value = null; return; }
+  if (!d || !inp || !P || inp.completed !== d.completed || d.completed >= d.lastRegular) { liveKey = baseKey = null; seasonOdds.value = null; baseOdds.value = null; return; }
   const live = liveForecast.value, useLive = live?.every((m) => m.win);
   const liveFinals = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
   const nextBase = JSON.stringify([d.completed, !!H, null]);

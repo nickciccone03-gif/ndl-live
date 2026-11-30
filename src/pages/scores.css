@@ -263,3 +263,6 @@
   .home .bk-v { display: block; flex: none; font: 700 13px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
   .home .bk-link.bye .bk-seat { flex: 1; }
 }
+.home .game.bye .mid .lbl { display: block; padding-left: 0; font: 600 11px/1 var(--f-board); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.home .hp-banner { margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-left: 3px solid var(--loss); background: var(--surface-1); color: var(--loss); font: var(--t-cell); }
+@media (min-width: 1000px) { .home .game.bye .mid { grid-template-columns: minmax(0, 1fr); } .home .game.bye .mid .lbl { text-align: center; } }

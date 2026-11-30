@@ -884,7 +884,11 @@ Homepage review fixes and notes:
   - Bye teams get their own row.
   - A championship week that's final shows champion, runner-up and margin.
   - The playoff race becomes a bracket strip: seeds are the standings rank; sides not set yet read "Winner of the round before". The strip warns when Sleeper's bracket seats different teams from the bylaws.
-  - Tested by faking weeks 15 and 17 from real league data.
+  - A banner above the games flags when Sleeper's bracket breaks the bylaws: the wrong six teams, or semifinals not re-seeded (`semisAgree`: 1 plays the lowest seed left, 2 the highest).
+  - The day after the title game, the homepage stays on the championship week.
+  - Once the regular season is over, the odds worker isn't run.
+  - `scripts/check-playoffs.mjs`, which the gate runs, fakes five scenarios from real league data at 320, 393 and 1280: quarterfinals live, quarterfinals before kickoff, semifinals live, the final, and the day after. It checks the round, games, byes, the pulse, the bracket, sideways scroll and tap targets.
+  - Live playoff win chances need ESPN, so they're unseen until week 15.
 - **Not built yet from Fable's spec:**
   - the offseason page: champion pulse and the last final week
   - the odds-loading layout: rows at final height (a loader shows instead)

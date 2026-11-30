@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { checkRules } from "./check-rules.mjs";
+import { checkPlayoffs } from "./check-playoffs.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const { chromium } = createRequire("C:/Users/nickc/Developer/NDL Assistant/package.json")("playwright");
@@ -84,6 +85,11 @@ try {
   else if (vt > 500) fail(`navigation transition took ${vt} ms`);
   else console.log(`navigation transition: ${vt} ms`);
   await probe.close();
+
+  // Playoff weeks, faked from real data (real data reaches them only in December).
+  const po = await checkPlayoffs(BASE, browser);
+  for (const f of po.failures) fail(f);
+  if (!po.failures.length) console.log(`playoffs: ${po.log.length} scenario views`);
 
   const rules = await checkRules(BASE, browser);
   if (rules.ok) console.log(`rules: word for word (${rules.chars} characters)`);

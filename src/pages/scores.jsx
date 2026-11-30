@@ -11,7 +11,7 @@ import { Avatar, Shield, StatusTag, TeamLink, franchiseOf, rec, fx, ordinal } fr
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
 import { MatchupSheet } from "./matchup.jsx";
 import { weekStatus, leaderOf } from "../live.js";
-import { weekPulse, weekLeaders, playoffWeek, bracketRounds, bracketAgrees } from "../../derive.js";
+import { weekPulse, weekLeaders, playoffWeek, bracketRounds, bracketAgrees, semisAgree } from "../../derive.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
 import { Roll } from "../ui/motion.jsx";
 import "./scores.css";
@@ -66,7 +66,7 @@ function Pu({ href, label, value, lead, children }) {
   return href ? <Link href={href} class="pu">{body}</Link> : <div class="pu">{body}</div>;
 }
 
-function Pulse({ d, w, status, fc, seasonScores, pairs, idx }) {
+function Pulse({ d, w, status, fc, seasonScores, pairs, idx, titleRound }) {
   const p = weekPulse(pairs, fc, seasonScores);
   if (!p) return null;
   const g = (i) => `/week/${w}/game/${idx[i]}`;
@@ -85,7 +85,7 @@ function Pulse({ d, w, status, fc, seasonScores, pairs, idx }) {
       {hi ? <Pu href={g(hi.game)} label="Projected high" value={fx(projOf(hi), 1)}><One t={hi.team} /></Pu> : <Pu label="Projected high" value="—" />}
     </div>;
   }
-  if (status === "final" && pairs.length === 1 && p.closest) return <div class="pulse" style={{ "--n": 3 }}>
+  if (status === "final" && titleRound && pairs.length === 1 && p.closest) return <div class="pulse" style={{ "--n": 3 }}>
     <Pu href={g(0)} label="Champion" value={fx(p.closest.win.points)} lead><One t={p.closest.win.team} /></Pu>
     <Pu href={g(0)} label="Runner-up" value={fx(p.closest.lose.points)}><One t={p.closest.lose.team} /></Pu>
     <Pu href={g(0)} label="Margin" value={<>{by}{fx(p.closest.margin)}</>}><span class="nm">Title game</span></Pu>
@@ -248,7 +248,7 @@ function Race({ d, status }) {
 
 /** A team on a bye this round: one side, no opponent, "Bye" where the win chance would be. */
 function ByeRow({ t, next }) {
-  return <li><Link href={franchiseOf(t.id) ? `/team/${franchiseOf(t.id)}` : "/standings"} class="game bye">
+  return <li><Link href={franchiseOf(t.id) ? `/team/${franchiseOf(t.id)}` : "/standings"} class="game bye" aria-label={`${t.name}, seed ${t.rank}: bye into the ${next}`}>
     <div class="side a lead"><span class="hp-seed">{t.rank}</span><Avs team={t} />
       <span class="who"><span class="g-name">{t.name}</span><span class="g-meta"><span class="rec">{rec(t.w, t.l, t.t)}</span><span class="user">@{t.username}</span></span></span>
       <span class="pts"><span class="bye-mark"><Shield filled size={18} /></span></span></div>
@@ -260,12 +260,11 @@ function ByeRow({ t, next }) {
 function Bracket({ d }) {
   const rounds = bracketRounds(d);
   if (!rounds.length) return null;
-  const check = bracketAgrees(d.bracket, d.teams, d.league.settings.playoff_teams ?? 6);
   const start = d.league.settings.playoff_week_start;
   const firstByes = playoffWeek(d, start)?.byes ?? [];
   const Seat = ({ s, won, lost }) => s.team ? <span class={`bk-seat${won ? " won" : ""}${lost ? " lost" : ""}`}><span class="hp-seed">{s.team.rank}</span><Avatar team={s.team} size={24} /><span class="bk-name">{s.team.name}</span></span>
     : <span class="bk-seat tbd"><span class="hp-seed" /><span class="bk-ph" aria-hidden="true" /><span class="bk-name">{rounds.length > 1 ? `${s.from} of the round before` : "To be set"}</span></span>;
-  return <Module title="Bracket" meta={check.ok ? "Seeds from the standings" : "Sleeper's bracket differs from the bylaws"} id="bracket">
+  return <Module title="Bracket" meta="Seeds from the standings" id="bracket">
     <ol class="bk">{rounds.map((r) => <li key={r.round} class="bk-round">
       <h3 class="bk-h"><span class="label">{r.label}</span><span class="bk-wk">Week {r.week}</span></h3>
       <ul class="bk-games">
@@ -275,8 +274,22 @@ function Bracket({ d }) {
           <Seat s={g.b} won={g.winner != null && g.winner === g.b.team?.id} lost={g.winner != null && g.winner !== g.b.team?.id} />
         </Link></li>)}
       </ul></li>)}</ol>
-    <p class="note">{check.ok ? "Bylaws: seeds 1 and 2 on a bye; after the quarterfinals, 1 plays the lowest seed left and 2 the highest." : `Sleeper's bracket has ${check.sleeperIn.map((id) => d.byId[id]?.name).join(", ")} in place of ${check.bylawsIn.map((id) => d.byId[id]?.name).join(", ")}; the commissioner re-seeds it by hand.`}</p>
+    <p class="note">Bylaws: seeds 1 and 2 on a bye; after the quarterfinals, 1 plays the lowest seed left and 2 the highest.</p>
   </Module>;
+}
+
+/**
+ * When Sleeper's bracket breaks the bylaws (the wrong six teams, or semifinals not re-seeded), a banner above the games:
+ * a game on the board shouldn't be played as it stands.
+ */
+function BracketWarning({ d }) {
+  const field = bracketAgrees(d.bracket, d.teams, d.league.settings.playoff_teams ?? 6), semis = semisAgree(d);
+  const name = (id) => d.byId[id]?.name ?? id;
+  const msgs = [];
+  if (!field.ok) msgs.push(`Sleeper's bracket has ${field.sleeperIn.map(name).join(", ")} in place of ${field.bylawsIn.map(name).join(", ")}.`);
+  if (semis && !semis.ok) msgs.push(`The bylaws' semifinals are ${semis.expected.map(([a, b]) => `${name(a)} v ${name(b)}`).join(" and ")}; Sleeper's differ.`);
+  if (!msgs.length) return null;
+  return <p class="hp-banner" role="note">{msgs.join(" ")} The commissioner re-seeds the bracket by hand.</p>;
 }
 
 function ShareWeek({ w }) {
@@ -292,7 +305,8 @@ const Skeleton = () => <ul class="games">{Array.from({ length: 6 }, (_, i) => <l
 
 export function Scores({ params }) {
   const live = league.value;
-  const w = params?.w ? Number(params.w) : live?.shown;
+  // After the title game Sleeper's week moves on past the playoffs; the homepage stays on the last playoff week.
+  const w = params?.w ? Number(params.w) : live ? Math.min(live.shown, live.lastRegular + 3) : undefined;
   useEffect(() => { if (w) ensureWeek(w); }, [w, live?.shown]);
   useEffect(() => { if (live) ensureForecast(); }, [live?.completed]);
   const d0 = live && w ? viewOf(w) : null;
@@ -305,9 +319,9 @@ export function Scores({ params }) {
   }
   const valid = Number.isInteger(w) && w >= 1 && w <= live.current;
   const last = live.lastRegular + 3;
-  if (!valid) return <div class="home"><WeekBar w={live.shown} current={live.current} last={last} /><Empty title={`No games in week ${params?.w}.`}>Week {live.current} is the latest. <Link href="/">Go to this week</Link></Empty></div>;
+  if (!valid) return <div class="home"><WeekBar w={live.shown} current={Math.min(live.current, last)} last={last} /><Empty title={`No games in week ${params?.w}.`}>Week {live.current} is the latest. <Link href="/">Go to this week</Link></Empty></div>;
   const d = d0;
-  if (!d) return <div class="home"><WeekBar w={w} current={live.current} last={last} /><Skeleton /><span class="sr-only" role="status">Loading week {w}</span></div>;
+  if (!d) return <div class="home"><WeekBar w={w} current={Math.min(live.current, last)} last={last} /><Skeleton /><span class="sr-only" role="status">Loading week {w}</span></div>;
   const status = weekStatus(d);
   const fcAll = w === live.shown && (status === "live" || status === "soon") ? liveForecast.value : null;
   // Playoff weeks: only the championship bracket's games (indexes into d.matchups, so sheet links still work).
@@ -320,9 +334,10 @@ export function Scores({ params }) {
   const seasonScores = [...Object.entries(live.weeks).filter(([k]) => Number(k) !== w).flatMap(([, pairs]) => pairs.flat().map((s) => s.points)), ...d.matchups.flat().map((s) => s.points)];
   const leaderProj = fc ? (new Map(fc.filter(Boolean).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => [r.id, r.projection]))))) : pastProj.value[w] ?? null;
   return <div class="home">
-    <WeekBar w={w} current={live.current} status={status} last={last} round={pw?.label} />
+    <WeekBar w={w} current={Math.min(live.current, last)} status={status} last={last} round={pw?.label} />
+    {pw ? <BracketWarning d={d} /> : null}
     {pairs.length ? <>
-      <Pulse d={d} w={w} status={status} fc={fc} seasonScores={seasonScores} pairs={pairs} idx={idx} />
+      <Pulse d={d} w={w} status={status} fc={fc} seasonScores={seasonScores} pairs={pairs} idx={idx} titleRound={!!pw && pw.round === pw.rounds} />
       <ul class="games">
         {pairs.map((g, k) => <Game key={idx[k]} g={g} i={idx[k]} w={w} status={status} f={fc?.[k] ?? null} />)}
         {pw?.byes.map((t) => <ByeRow key={`bye-${t.id}`} t={t} next={pw.round + 1 === pw.rounds ? "championship" : "semifinals"} />)}
