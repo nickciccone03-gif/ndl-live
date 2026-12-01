@@ -19,7 +19,7 @@ const MAX_TERMS = Infinity;
  * the exact seeds this week's results can lock, and a cond is a list of { winner, loser } results this week, all of
  * which have to happen.
  */
-export function playoffScenarios(teams, schedule, { field = 6, byes = 2, maxTerms = MAX_TERMS, withPaths = true } = {}) {
+export function playoffScenarios(teams, schedule, { field = 6, byes = 2, maxTerms = MAX_TERMS, withPaths = true, withSeedPaths = true, seedPathsUpTo = field } = {}) {
   const weeks = [...schedule.keys()].sort((a, b) => a - b);
   const games = weeks.flatMap((w) => (schedule.get(w) ?? []).map(([a, b]) => ({ week: w, a, b })));
   if (!games.length || games.length > MAX_GAMES) return null;
@@ -104,11 +104,15 @@ export function playoffScenarios(teams, schedule, { field = 6, byes = 2, maxTerm
     // Within a path, the team's own result reads first ("Win vs X + Y win vs Z").
     const order = (list) => list.sort((x, y) => x.length - y.length || own(x) - own(y)).map((c) => results([...c].sort((p, q) => (mine(p) ? 0 : 1) - (mine(q) ? 0 : 1))));
     const lockedSeed = playoffs === "in" ? Array.from({ length: field }, (_, k) => k + 1).find((k) => holds([], t, { seed: k })) ?? null : null;
-    if (!withPaths) { out.set(team.id, { playoffs, bye, lockedSeed, seeds: [], clinch: [], clinchBye: [], out: [] }); return; }
-    const seeds = playoffs === "out" || lockedSeed ? [] : Array.from({ length: field }, (_, k) => k + 1)
+    // Every finish some outcome allows: seeds 1..field, and field + 1 for missing. The odds grid says "<1%" rather than
+    // "·" for one the simulation never drew, since only the exact math can say never.
+    const possible = new Set();
+    for (let o = 0; o < total; o++) for (let r = lo[o * n + t]; r <= hi[o * n + t]; r++) possible.add(Math.min(r, field + 1));
+    if (!withPaths) { out.set(team.id, { playoffs, bye, lockedSeed, possible, seeds: [], clinch: [], clinchBye: [], out: [] }); return; }
+    const seeds = !withSeedPaths || playoffs === "out" || lockedSeed ? [] : Array.from({ length: Math.min(field, seedPathsUpTo) }, (_, k) => k + 1)
       .filter((k) => reachable(t, k)).map((k) => ({ seed: k, paths: order(paths(t, { seed: k })) })).filter((x) => x.paths.length);
     out.set(team.id, {
-      playoffs, bye, lockedSeed, seeds,
+      playoffs, bye, lockedSeed, possible, seeds,
       clinch: playoffs ? [] : order(paths(t, 1)),
       clinchBye: bye || playoffs === "out" ? [] : order(paths(t, 4)),
       out: playoffs ? [] : order(paths(t, 2)),
@@ -136,4 +140,42 @@ export function exactMarks(d, schedule, field = 6, byes = 2) {
     return [t.id, x.playoffs === "out" ? "eliminated" : x.playoffs === "in" ? (x.bye === "in" ? "bye" : "playoffs") : null]; })) : null;
   markCache.set(schedule, { key, marks });
   return marks;
+}
+
+/** A simulated share as a label: never 100% or 0%, which only the exact enumeration can say. */
+export const pct = (p) => p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`;
+
+/**
+ * A team's two most likely finishes from the simulation's seed shares (`seeds[k]`: share of seasons finishing seed
+ * k + 1; the last entry, missing the playoffs), most likely first: [{ label: "4 seed" | "Out", value: "37%" }]. Each
+ * team's own spread, so two teams can share a seed among their options. A team the enumeration calls in never shows
+ * Out; a seed no result can change shows alone as Locked. Empty without simulation odds.
+ */
+export function topSeeds(x, seeds, field) {
+  if (x.lockedSeed) return [{ label: `${x.lockedSeed} seed`, value: "Locked", locked: true }];
+  if (!seeds?.length) return [];
+  return seeds.map((p, k) => ({ k, p })).filter(({ k, p }) => p > 0 && !(k >= field && x.playoffs === "in"))
+    .sort((a, b) => b.p - a.p || a.k - b.k).slice(0, 2)
+    .map(({ k, p }) => k >= field ? { label: "Out", value: pct(p), out: true } : { label: `${k + 1} seed`, value: pct(p) });
+}
+
+/**
+ * One team's row of the Playoff odds grid: a cell per seed 1..field and one for missing the playoffs, from the
+ * simulation's seed shares. Each cell is { text, cmp: "<" | ">" | null, pct, top, nil }: "37" (pct), "<1" or ">99"
+ * (never 0 or 100 from a simulation), "·" only for a finish the exact math rules out (`possible`: the set of seeds,
+ * and field + 1 for missing, some outcome allows; a finish it allows that the simulation never drew reads "<1"), or
+ * "IN" in the seed the exact math has locked (the rest of that row then reads "·"). `top` marks the team's most likely
+ * finish (its locked seed when it has one).
+ */
+export function seedRow(seeds, field, lockedSeed = null, possible = null) {
+  const n = field + 1, s = Array.from({ length: n }, (_, k) => seeds?.[k] ?? 0);
+  const top = lockedSeed ? lockedSeed - 1 : s.reduce((b, v, i) => v > s[b] ? i : b, 0);
+  return s.map((p, k) => {
+    if (lockedSeed) return k === lockedSeed - 1 ? { text: "IN", cmp: null, pct: false, top: true, nil: false } : { text: "·", cmp: null, pct: false, top: false, nil: true };
+    if (!p && (!possible || !possible.has(k + 1))) return { text: "·", cmp: null, pct: false, top: false, nil: true };
+    if (!p) return { text: "1", cmp: "<", pct: true, top: false, nil: false };
+    if (p < 0.005) return { text: "1", cmp: "<", pct: true, top: k === top, nil: false };
+    if (p >= 0.995) return { text: "99", cmp: ">", pct: true, top: k === top, nil: false };
+    return { text: String(Math.round(p * 100)), cmp: null, pct: true, top: k === top, nil: false };
+  });
 }

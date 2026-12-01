@@ -1,10 +1,17 @@
-// Playoff scenarios, under the homepage's playoff race: for every team with something on the line this week, the
-// shortest lists of this week's results that clinch a playoff spot, lock an exact seed (or a bye), or eliminate it.
-// Exact, from every win/loss result of the regular-season games left (scenarios.js); a tie that only points could
-// break never counts as clinched or eliminated. Teams with no such result this week aren't listed, and the module
-// hides when none have one.
+// Playoff odds and Playoff scenarios, two modules under the homepage's playoff race (Fable's design, the owner's seed
+// board):
+// - Playoff odds: a team-by-seed grid (Fable's design; the owner chose it over per-team and per-seed lists, which each
+//   raised "where's the 5 seed?" or "Willis is both 5 and 6"). Each contender once, in standings order, with its
+//   chance of every seed and of missing from 5,000 simulated seasons, its likeliest finish in bold, and a CLINCHED
+//   badge when the exact math puts it in.
+// - Playoff scenarios: each team with something on the line this week, in standings order, with the
+//   exact paths, strongest outcome first: the shortest lists of this week's results that lock the 1 or 2 seed, clinch
+//   a bye, clinch a playoff spot, or eliminate it; a path shows once, under the strongest thing it clinches (scenarios.js: every win/loss result of the regular-season games left; a tie
+// only points could break never counts). In the last regular week every team plays once, so another team's result
+// needs only its winner ("Team Snake win"); the team's own keeps its opponent. Hidden once no team is in contention.
 import { Fragment } from "preact";
-import { playoffScenarios, weeksLeft } from "../../scenarios.js";
+import { playoffScenarios, weeksLeft, seedRow } from "../../scenarios.js";
+import { seasonOdds } from "../store.js";
 import { Avatar, TeamLink, rec } from "./bits.jsx";
 import { Module } from "./states.jsx";
 import "./scenarios.css";
@@ -12,35 +19,68 @@ import "./scenarios.css";
 export function Scenarios({ d, schedule }) {
   // Only weeks still to play: a schedule loaded before the last week went final would replay games already counted.
   const regular = weeksLeft(schedule, d.completed, d.lastRegular);
-  const s = playoffScenarios(d.teams, regular, { field: d.league.settings.playoff_teams ?? 6, byes: 2 });
+  const field = d.league.settings.playoff_teams ?? 6;
+  // Exact-seed paths only for the bye seeds (1 and 2); the odds grid covers the rest of the seeding.
+  const s = playoffScenarios(d.teams, regular, { field, byes: 2, seedPathsUpTo: 2 });
   if (!s) return null;
   const byId = Object.fromEntries(d.teams.map((t) => [t.id, t]));
-  // A bye path shows only when no exact 1 or 2 seed path already says it.
-  const byeOf = (x) => x.bye === null && x.playoffs !== "out" && !x.seeds.some((k) => k.seed <= 2) ? x.clinchBye : [];
-  const rows = d.teams.map((t) => ({ t, x: s.teams.get(t.id) }))
-    .filter(({ x }) => x.clinch.length || x.out.length || x.seeds.length || byeOf(x).length)
-    .sort((a, b) => a.t.rank - b.t.rank);
+  const sim = (id) => seasonOdds.value?.teams.find((y) => y.id === id) ?? null;
+  // Every team still in contention, in standings order (Fable: one order across the race, the odds grid and the
+  // scenarios, each marked with its current place).
+  const rows = d.teams.map((t) => ({ t, x: s.teams.get(t.id) })).filter(({ x }) => x.playoffs !== "out").sort((a, b) => a.t.rank - b.t.rank);
   if (!rows.length) return null;
+  const last = s.weeksLeft === 1;
   const nm = (id) => byId[id].name.trim();
-  // Every result reads "winner win vs loser"; the team's own game is first person and bold.
-  const result = (t, r) => r.winner === t.id ? <span class="scn-r own">Win vs {nm(r.loser)}</span>
-    : r.loser === t.id ? <span class="scn-r own">Loss vs {nm(r.winner)}</span>
-    : <span class="scn-r"><Avatar team={byId[r.winner]} size={16} />{nm(r.winner)} win vs {nm(r.loser)}</span>;
-  const line = (t, kind, label, list) => list.length ? <div class={`scn-line ${kind}`}>
-    <span class="scn-k">{label}</span>
-    <span class="scn-paths">{list.map((c, i) => <span key={i} class="scn-path">{i ? <span class="scn-or">or</span> : null}{c.map((r, k) => <span key={k} class="scn-item">{k ? <span class="scn-plus">+</span> : null}{result(t, r)}</span>)}</span>)}</span>
+  // One result as three grid cells (Fable's design): the joiner ("OR" starts an alternative, "+" continues a path),
+  // a 16px mark (the team's own game as a W or L tile, another game as its winner's avatar), and the text. The
+  // team's own result reads "Win vs X"; another team's, "Team Snake win vs Ronnie420", or just "Team Snake win" in the
+  // last regular week, when every team plays once.
+  const result = (t, r, join, key) => {
+    const own = r.winner === t.id || r.loser === t.id, won = r.winner === t.id;
+    return [<span key={`${key}j`} class={`scn-join${join === "+" ? " plus" : ""}`}>{join}</span>,
+      <span key={`${key}m`} class="scn-mark">{own ? <i class={won ? "W" : "L"}>{won ? "W" : "L"}</i> : <Avatar team={byId[r.winner]} size={16} />}</span>,
+      <span key={`${key}t`} class={`scn-res${own ? " own" : ""}`}>{own ? (won ? `Win vs ${nm(r.loser)}` : `Loss vs ${nm(r.winner)}`) : last ? `${nm(r.winner)} win` : `${nm(r.winner)} win vs ${nm(r.loser)}`}</span>];
+  };
+  const line = (t, kind, label, list) => list.length ? <div class={`scn-group ${kind}`}>
+    <div class="scn-label">{label}</div>
+    {list.map((c, i) => <div key={i} class="scn-path">{c.flatMap((r, k) => result(t, r, k ? "+" : i ? "OR" : "", `${i}-${k}`))}</div>)}
   </div> : null;
-  return <Module title="Playoff scenarios" meta={`Week ${s.week}${s.weeksLeft > 1 ? `, ${s.weeksLeft} weeks left` : ", the last regular week"}`} id="scenarios">
-    <ul class="scn">{rows.map(({ t, x }) => <li key={t.id} class="scn-row">
-      <div class="scn-team"><span class="scn-rk board-num">{t.rank}</span><Avatar team={t} size={32} />
-        <span class="scn-tn"><TeamLink team={t} /><span class="scn-rec">{rec(t.w, t.l, t.t)}{x.playoffs === "in" ? " · in" : ""}</span></span></div>
-      <div class="scn-body">
-        {line(t, "in", "Can clinch playoff spot with", x.clinch)}
-        {x.seeds.map((k) => <Fragment key={k.seed}>{line(t, "lock", `Can clinch ${k.seed} seed with`, k.paths)}</Fragment>)}
-        {line(t, "bye", "Can clinch bye with", byeOf(x))}
-        {line(t, "out", "Eliminated with", x.out)}
+  // What a team has clinched, by the exact math: its seed, a bye, or a playoff spot.
+  const badge = (x) => x?.playoffs === "in" ? <span class="scn-badge">Clinched {x.lockedSeed ? `${x.lockedSeed} seed` : x.bye === "in" ? "bye" : "playoffs"}</span> : null;
+  // The strongest thing a set of results clinches leads; a weaker line keeps only paths not already shown above it
+  // (a path that locks the 1 seed also clinches a bye and a spot, so it appears once, under the 1 seed).
+  const sig = (c) => c.map((r) => `${r.winner}>${r.loser}`).sort().join("+");
+  const lines = (x) => {
+    const shown = new Set(), keep = (list) => list.filter((c) => !shown.has(sig(c)) && (shown.add(sig(c)), true));
+    const seeds = x.seeds.map((k) => ({ seed: k.seed, paths: keep(k.paths) })).filter((k) => k.paths.length);
+    return { seeds, bye: keep(x.clinchBye), clinch: keep(x.clinch), out: x.out };
+  };
+  const withPaths = rows.map((r) => ({ ...r, l: lines(r.x) })).filter(({ l }) => l.seeds.length || l.bye.length || l.clinch.length || l.out.length);
+  return <>
+    {seasonOdds.value ? <Module title="Playoff odds" meta="% chance of each seed" id="playoff-odds">
+      <div class="sg">
+        <div class="sg-head" aria-hidden="true">{Array.from({ length: field }, (_, k) => <span key={k}>{k + 1}</span>)}<span>Out</span></div>
+        <ol class="sg-list">{rows.map(({ t, x }, i) => <Fragment key={t.id}>
+          {/* The race's playoff line, between the last seed and the first team out. */}
+          {i && rows[i - 1].t.rank <= field && t.rank > field ? <li class="cut" aria-hidden="true"><span>Playoff line</span></li> : null}
+          <li class="sg-row">
+          <span class="sg-team"><span class="sg-pos board-num">{t.rank}</span><Avatar team={t} size={20} /><span class="sg-name">{nm(t.id)}</span>{badge(x)}</span>
+          <span class="sg-cells">{seedRow(sim(t.id)?.seeds, field, x.lockedSeed, x.possible).map((c, k) => <b key={k} class={`board-num${c.top ? " top" : ""}${c.nil ? " nil" : ""}`}
+            aria-label={`${k < field ? `${k + 1} seed` : "Out"}: ${c.nil ? "not possible" : c.text === "IN" ? "locked" : `${c.cmp === "<" ? "under " : c.cmp === ">" ? "over " : ""}${c.text}%`}`}>
+            {c.cmp ? <span class="sg-cmp">{c.cmp}</span> : null}{c.text}{c.pct ? <small>%</small> : null}</b>)}</span>
+        </li></Fragment>)}</ol>
       </div>
-    </li>)}</ul>
-    <p class="note">Every result of the {s.weeksLeft > 1 ? "two weeks" : "week"} left, ranked by the bylaws' tiebreakers (record, then head-to-head among the tied teams, then points). A spot that could still come down to points isn't counted as clinched or lost.</p>
-  </Module>;
+      <p class="note">Each team's chance of finishing in each seed, or out, across 5,000 simulated seasons; its most likely finish in bold. Clinched: in by the exact math, whatever happens.</p>
+    </Module> : null}
+    {withPaths.length ? <Module title="Playoff scenarios" meta={`Week ${s.week}${s.weeksLeft > 1 ? `, ${s.weeksLeft} weeks left` : ", the last regular week"}`} id="scenarios">
+      <ul class="scn">{withPaths.map(({ t, l }) => <li key={t.id} class="scn-team">
+        <div class="scn-head"><span class="scn-pos board-num">{t.rank}</span><Avatar team={t} size={20} /><span class="scn-name"><TeamLink team={t} /></span><span class="scn-rec board-num">{rec(t.w, t.l, t.t)}</span></div>
+        {l.seeds.map((k) => <Fragment key={k.seed}>{line(t, "lock", `Can clinch ${k.seed} seed with`, k.paths)}</Fragment>)}
+        {line(t, "bye", "Can clinch bye with", l.bye)}
+        {line(t, "in", "Can clinch playoff spot with", l.clinch)}
+        {line(t, "out", "Eliminated with", l.out)}
+      </li>)}</ul>
+      <p class="note">Every result of the {s.weeksLeft > 1 ? "two weeks" : "week"} left, ranked by the bylaws' tiebreakers (record, then head-to-head among the tied teams, then points); a spot that could still come down to points isn't counted as clinched or lost.</p>
+    </Module> : null}
+  </>;
 }

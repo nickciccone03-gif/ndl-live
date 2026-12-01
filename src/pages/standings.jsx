@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useFlip } from "../ui/motion.jsx";
 import { ArrowUp, ArrowDown } from "lucide-preact";
-import { league, leagueError, refresh, forecastInputs } from "../store.js";
+import { league, leagueError, refresh, forecastInputs, ensureForecast } from "../store.js";
 import { useHashParams } from "../hash.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
 import { exactMarks } from "../../scenarios.js";
@@ -177,6 +177,8 @@ function Tiebreakers({ d }) {
 export function StandingsPage() {
   const d = league.value;
   const wide = useWide("(min-width: 1100px)");
+  // The schedule left, for exact clinch marks (scenarios.js exactMarks); until it loads the marks are by record.
+  useEffect(() => { if (d) ensureForecast(); }, [d?.completed]);
   return <>
     <h1 class="title">Standings</h1>
     <div class="subnav"><Segments items={TABS} label="Standings views" /><span class="meta">{d ? (d.completed ? `Through week ${d.completed}` : "No weeks final") : ""}</span></div>

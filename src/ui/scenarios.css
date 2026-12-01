@@ -1,24 +1,50 @@
-/* Playoff scenarios (src/ui/scenarios.jsx): one row per team with something on the line; on phones the paths sit
-   under the team, on desktop beside it. */
-.scn { list-style: none; margin: 0; padding: 0; }
-.scn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); padding: var(--s-3) var(--s-1); border-bottom: 1px solid var(--line); }
-.scn-team { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-.scn-body { display: flex; flex-direction: column; gap: var(--s-3); padding-left: 28px; }
-.scn-line { display: flex; flex-direction: column; gap: 6px; }
-.scn-k { font: 700 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
-.scn-line.in .scn-k { color: var(--win); } .scn-line.bye .scn-k, .scn-line.lock .scn-k { color: var(--gold); } .scn-line.out .scn-k { color: var(--loss); }
-.scn-paths { display: flex; flex-direction: column; gap: 4px; min-width: 0; font: var(--t-sub); line-height: 1.35; color: var(--ink-2); }
-.scn-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
-.scn-r { display: inline-flex; align-items: center; gap: 5px; }
-.scn-r.own { font-weight: 600; color: var(--ink); }
-.scn-or { font: 600 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-right: 2px; }
-.scn-plus { color: var(--ink-3); margin-right: 6px; }
-.scn-item { display: inline-flex; align-items: center; }
-.scn-rk { width: 20px; flex: none; text-align: right; font-size: 18px; font-weight: 800; color: var(--ink-2); }
-.scn-tn { min-width: 0; display: flex; flex-direction: column; gap: 3px; font: 600 16px/1.2 var(--f-text); }
-.scn-rec { font: var(--t-sub); color: var(--ink-2); }
+/* Playoff scenarios (src/ui/scenarios.jsx), Fable's design: each team a block with a header like an odds-grid row
+   (20px avatar, name, record right), then its labels and paths. Every result is three grid cells: a 30px joiner column
+   (OR / +), a 16px mark (W or L tile for the team's own game, the winner's avatar otherwise) and the text, so results
+   line up and a "+" never wraps. Results in a path sit close; a new path starts after a gap. Gold for clinch labels,
+   red for eliminated. Two columns of teams from 900px. */
+.scn { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.scn-team { padding: 0 var(--s-1) var(--s-3); border-bottom: 1px solid var(--line); }
+.scn-head { display: grid; grid-template-columns: 22px 20px minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 44px; }
+/* Current standings place, as in the Playoff race. */
+.scn-pos, .sg-pos { font: 800 18px/1 var(--f-board); color: var(--ink-2); text-align: right; }
+.sg-pos { flex: none; width: 22px; }
+.scn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--f-text); }
+.scn-name .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; color: var(--ink); }
+.scn-rec { font: 700 15px/1 var(--f-board); color: var(--ink-2); }
+.scn-group + .scn-group { margin-top: var(--s-3); }
+.scn-label { margin: var(--s-1) 0 var(--s-2); font: 600 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.scn-group.out .scn-label { color: var(--loss); }
+.scn-path { display: grid; grid-template-columns: 30px 16px minmax(0, 1fr); column-gap: 6px; row-gap: 2px; align-items: start; }
+.scn-path + .scn-path { margin-top: 10px; }
+/* OR and + share one centered column, same size, so they line up down a team. */
+.scn-join { font: 700 11px/20px var(--f-board); letter-spacing: .06em; color: var(--ink-3); text-align: center; }
+.scn-join.plus { font: 600 16px/20px var(--f-text); letter-spacing: 0; color: var(--ink-2); }
+.scn-mark { display: grid; place-items: center; height: 20px; }
+.scn-mark i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; background: var(--surface-2); font: 800 11px/1 var(--f-board); font-style: normal; }
+.scn-mark i.W { color: var(--win); } .scn-mark i.L { color: var(--loss); }
+.scn-res { font: 500 14px/20px var(--f-text); color: var(--ink-2); overflow-wrap: break-word; min-width: 0; }
+.scn-res.own { font-weight: 600; color: var(--ink); }
 @media (min-width: 900px) {
-  .scn-row { grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-5); align-items: start; padding: var(--s-4) var(--s-2); }
-  .scn-body { padding-left: 0; gap: var(--s-2); }
-  .scn-line { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: var(--s-3); align-items: baseline; }
+  .scn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-6); }
 }
+
+/* A team that's in, by the exact math: clinched playoffs, a bye or its seed, whether or not it has paths left. */
+.scn-badge { padding: 3px 5px 2px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--win); font: 700 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--win); white-space: nowrap; }
+
+/* Playoff odds: the team-by-seed grid. Line 1: the team; line 2: one cell per seed and Out, in fixed columns. The
+   column header sticks under the top bar so the seeds stay labeled down the list. */
+.sg { max-width: 640px; }
+.sg-head, .sg-cells { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.sg-head { position: sticky; top: 56px; z-index: 1; padding: var(--s-2) var(--s-1); background: var(--bg); font: 700 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--line); }
+.sg-list { list-style: none; margin: 0; padding: 0; }
+.sg-row { display: flex; flex-direction: column; gap: 6px; padding: 8px var(--s-1); border-bottom: 1px solid var(--line); }
+.sg-team { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.sg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--f-text); color: var(--ink); }
+.sg-cells b { font: 600 15px/1 var(--f-board); color: var(--ink-3); }
+.sg-cells b.top { font-weight: 800; font-size: 17px; color: var(--ink); }
+.sg-cells b.nil { color: var(--ink-3); opacity: .55; }
+.sg-cmp { margin-right: 1px; font: 600 .8em/1 var(--f-text); }
+@media (min-width: 900px) { .sg-head { top: 64px; } }
+.sg-cells b small { margin-left: 1px; font-size: .68em; font-weight: 600; color: inherit; opacity: .8; }
+.sg-list .cut { margin: 0; list-style: none; }
