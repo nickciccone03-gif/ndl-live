@@ -1,0 +1,24 @@
+/* Playoff scenarios (src/ui/scenarios.jsx): one row per team with something on the line; on phones the paths sit
+   under the team, on desktop beside it. */
+.scn { list-style: none; margin: 0; padding: 0; }
+.scn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); padding: var(--s-3) var(--s-1); border-bottom: 1px solid var(--line); }
+.scn-team { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.scn-body { display: flex; flex-direction: column; gap: var(--s-3); padding-left: 28px; }
+.scn-line { display: flex; flex-direction: column; gap: 6px; }
+.scn-k { font: 700 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; }
+.scn-line.in .scn-k { color: var(--win); } .scn-line.bye .scn-k, .scn-line.lock .scn-k { color: var(--gold); } .scn-line.out .scn-k { color: var(--loss); }
+.scn-paths { display: flex; flex-direction: column; gap: 4px; min-width: 0; font: var(--t-sub); line-height: 1.35; color: var(--ink-2); }
+.scn-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.scn-r { display: inline-flex; align-items: center; gap: 5px; }
+.scn-r.own { font-weight: 600; color: var(--ink); }
+.scn-or { font: 600 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-right: 2px; }
+.scn-plus { color: var(--ink-3); margin-right: 6px; }
+.scn-item { display: inline-flex; align-items: center; }
+.scn-rk { width: 20px; flex: none; text-align: right; font-size: 18px; font-weight: 800; color: var(--ink-2); }
+.scn-tn { min-width: 0; display: flex; flex-direction: column; gap: 3px; font: 600 16px/1.2 var(--f-text); }
+.scn-rec { font: var(--t-sub); color: var(--ink-2); }
+@media (min-width: 900px) {
+  .scn-row { grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-5); align-items: start; padding: var(--s-4) var(--s-2); }
+  .scn-body { padding-left: 0; gap: var(--s-2); }
+  .scn-line { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: var(--s-3); align-items: baseline; }
+}

@@ -5,6 +5,7 @@ import { ArrowUp, ArrowDown } from "lucide-preact";
 import { league, leagueError, refresh, ensureForecast, seasonOdds, hindsightAll, forecastInputs, oddsBusy } from "../store.js";
 import { TeamLink, Segments, Avatar, rec, fx, ordinal } from "../ui/bits.jsx";
 import { clinchStatus } from "../../lib/ported/clinch.js";
+import { exactMarks } from "../../scenarios.js";
 import { Loading, Failed, Empty, Module } from "../ui/states.jsx";
 import { TABS } from "./standings.jsx";
 import "./standings.css";
@@ -30,7 +31,8 @@ function Power({ d, f }) {
   const byId = Object.fromEntries(d.teams.map((t) => [t.id, t]));
   const rows = [...f.teams].sort((a, b) => a.rank - b.rank);
   const ctx = { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: d.league.settings.playoff_teams ?? 6 };
-  const sure = (team) => { const c = clinchStatus(team, ctx); return { playoffs: c === "bye" || c === "playoffs" ? true : c === "eliminated" ? false : null, bye: c === "bye" ? true : c === "eliminated" ? false : null, out: c === "eliminated" }; };
+  const exact = exactMarks(d, forecastInputs.value?.schedule, ctx.playoffTeams);
+  const sure = (team) => { const c = exact ? exact.get(team.id) : clinchStatus(team, ctx); return { playoffs: c === "bye" || c === "playoffs" ? true : c === "eliminated" ? false : null, bye: c === "bye" ? true : c === "eliminated" ? false : null, out: c === "eliminated" }; };
   return <Module title="Power and odds" meta={`${f.runs.toLocaleString()} simulated seasons`} id="power">
     <div class="table-wrap"><table class="htable odds-t"><caption class="sr-only">Power rankings and season odds</caption>
       <colgroup><col style="width:40px" /><col /><col style="width:14%" /><col style="width:14%" /><col style="width:11%" /><col style="width:12%" /></colgroup>

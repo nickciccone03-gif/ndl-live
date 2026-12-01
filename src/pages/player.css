@@ -59,7 +59,7 @@ a.pl-wk:hover { background: var(--surface-2); }
 @media (min-width: 900px) { [data-sort="byowner"] :is(.ti-cols, .ti-row) { grid-template-columns: 28px minmax(0, 1fr) 72px 72px 80px; } }
 
 /* Timeline. */
-.pl-tl .achip.him { background: var(--gold); color: var(--gold-ink); font-weight: 700; }
+
 .pl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 600 14px/1.35 var(--f-text); color: var(--ink); }
 .pl-line .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
 .pl-line .s { font: var(--t-sub); color: var(--ink-2); }

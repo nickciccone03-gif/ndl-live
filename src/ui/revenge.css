@@ -1,0 +1,18 @@
+/* Revenge games (revenge.jsx). On the game card: one line under the teams, a neutral outlined tag, who faces whom, and
+   his points once his game has started. In the matchup sheet: a short list under the lineups, one row per player. */
+.rv { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; padding-top: 2px; }
+.rv-tag { flex: none; padding: 3px 5px 2px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-2); font: 700 10px/1 var(--f-board);
+  letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.rv-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/1.3 var(--f-text); color: var(--ink-2); }
+.rv-txt b { font-weight: 700; color: var(--ink); }
+.rv-more { font: 700 12px/1 var(--f-board); color: var(--ink-3); }
+.rv-pts { flex: none; font-size: 15px; font-weight: 700; color: var(--ink); }
+
+.rv-list { margin: var(--s-5) var(--s-4) 0; }
+.rv-h { margin: 0 0 var(--s-1); font: 700 11px/1 var(--f-board); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.rv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: 3px; align-items: center; padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.rv-row:last-child { border-bottom: 1px solid var(--line); }
+.rv-who { grid-column: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.3 var(--f-text); }
+.rv-who a { color: var(--ink); }
+.rv-what { grid-column: 1; font: var(--t-label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.rv-row .rv-pts { grid-column: 2; grid-row: 1 / span 2; font-size: 18px; }

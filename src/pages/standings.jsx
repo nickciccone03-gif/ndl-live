@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useFlip } from "../ui/motion.jsx";
 import { ArrowUp, ArrowDown } from "lucide-preact";
-import { league, leagueError, refresh } from "../store.js";
+import { league, leagueError, refresh, forecastInputs } from "../store.js";
 import { useHashParams } from "../hash.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
+import { exactMarks } from "../../scenarios.js";
 import { seedPreview, bracketAgrees } from "../../derive.js";
 import { Avatar, Shield, TeamLink, Segments, rec, pct, fx } from "../ui/bits.jsx";
 import { Loading, Failed, Module } from "../ui/states.jsx";
@@ -74,7 +75,8 @@ function Table({ d }) {
   const [params, setParams] = useHashParams();
   const cut = d.league.settings.playoff_teams ?? 6;
   const ctx = { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: cut };
-  const marks = Object.fromEntries(d.teams.map((t) => [t.id, clinchStatus(t, ctx)]));
+  const exact = exactMarks(d, forecastInputs.value?.schedule, cut);
+  const marks = Object.fromEntries(d.teams.map((t) => [t.id, exact ? exact.get(t.id) : clinchStatus(t, ctx)]));
   const cols = columns(d, wide, marks);
   const col = cols.find((c) => c.key === params.get("sort")) ?? cols[0];
   const dir = params.get("dir") === "desc" ? -1 : params.get("dir") === "asc" ? 1 : (col.dir ?? -1);
@@ -112,7 +114,8 @@ function PlayoffPicture({ d }) {
   if (!d.completed) return null;
   const cut = d.league.settings.playoff_teams ?? 6;
   const ctx = { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: cut };
-  const mark = (t) => { const m = clinchStatus(t, ctx); return m ? <abbr class={`mark ${m}`} title={MARK[m][1]}>{MARK[m][0]}</abbr> : null; };
+  const exact = exactMarks(d, forecastInputs.value?.schedule, cut);
+  const mark = (t) => { const m = exact ? exact.get(t.id) : clinchStatus(t, ctx); return m ? <abbr class={`mark ${m}`} title={MARK[m][1]}>{MARK[m][0]}</abbr> : null; };
   const seat = (t, seed) => <div class="pp-seat"><span class="pp-seed board-num">{seed}</span><Avatar team={t} size={24} /><span class="pp-name"><TeamLink team={t} /></span>{mark(t)}</div>;
   // Sleeper fills its winners bracket before the playoffs with its own projected seeds, which don't use the
   // league's tiebreakers, so it's only shown once the regular season is over.

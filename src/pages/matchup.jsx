@@ -9,6 +9,7 @@ import { Avatar, TugBar, TeamLink, rec, fx } from "../ui/bits.jsx";
 import { leaderOf } from "../live.js";
 import { Roll } from "../ui/motion.jsx";
 import { pctLabel } from "./odds.jsx";
+import { useRevenge, RevengeList } from "../ui/revenge.jsx";
 import "./matchup.css";
 
 const INJURY = { Questionable: "Q", Doubtful: "D", Out: "O", "Injured Reserve": "IR", IR: "IR", Suspended: "SUS", PUP: "PUP" };
@@ -91,6 +92,7 @@ export function MatchupSheet({ d, w, m, status }) {
   useEffect(() => {
     if (g) ensurePlayers([...new Set([...d.playerIds, ...g.flatMap((s) => [...s.starters, ...s.bench].map((x) => x.id))])]);
   }, [g]);
+  const rev = useRevenge(d, w);
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(""), 2000); return () => clearTimeout(t); } }, [toast]);
   if (!g) return null;
 
@@ -108,6 +110,7 @@ export function MatchupSheet({ d, w, m, status }) {
     <span class="sc-pts board-num"><Roll value={view === "best" && best ? best[i].total : s.points} /></span>
     <span class="sc-sub">{rec(s.team.w, s.team.l, s.team.t)} · @{s.team.username}</span>
     {best ? <span class="sc-left">{best[i].left > 0.005 ? `${fx(best[i].left)} left on the bench` : "Best lineup started"}</span> : null}
+    {best && b && s.points < g[1 - i].points && best[i].total > g[1 - i].points ? <span class="sc-cost">Cost the game</span> : null}
     {/* Without ESPN a starter's state is unknown and the "projection" is just his points so far, so none is shown. */}
     {fc && !fc.sides[i].counts.unknown ? <span class="sc-left">Projected {fx(fc.sides[i].projectedFinal, 1)}{fc.win ? ` · ${pctLabel(fc.win[i])} to win` : ""}</span> : null}
   </div>;
@@ -134,6 +137,7 @@ export function MatchupSheet({ d, w, m, status }) {
         <table class="lineup"><caption class="sr-only">Starters, slot by slot</caption><Cols /><tbody>
           <Rows slots={d.slots} left={shown(a, 0)} right={b ? shown(b, 1) : []} fa={view === "played" ? fc?.sides[0] : null} fb={view === "played" ? fc?.sides[1] : null} />
         </tbody></table>
+        {final ? null : <RevengeList list={rev?.get(m)} g={g} showPts={(r) => !!fc && fc.sides[r.side]?.rows?.[r.sid]?.state !== "scheduled"} />}
         {benchLen && view === "played" ? <>
           <div class="bench-h"><span class="board-num">{fx(sum(a.bench))}</span><span class="label">Bench</span><span class="board-num">{fx(sum(b?.bench ?? []))}</span></div>
           <table class="lineup bench"><caption class="sr-only">Bench</caption><Cols /><tbody>

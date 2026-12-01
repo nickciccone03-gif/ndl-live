@@ -179,9 +179,7 @@ a.rec-plate:hover { border-color: var(--gold); }
 .tr-ybar[aria-pressed="true"] .tr-y { color: var(--gold-hi); }
 .tr-ybar:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
 .tlog-year { padding: var(--s-4) 0 var(--s-1); font-size: 20px; color: var(--gold); border-bottom: 2px solid var(--gold-lo); }
-.achips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .achip { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 3px; background: var(--surface-2); font: 500 13px/1.25 var(--f-text); color: var(--ink); }
-.achip.pick { background: none; box-shadow: inset 0 0 0 1px var(--gold-lo); color: var(--gold-hi); font-family: var(--f-board); font-weight: 700; letter-spacing: .02em; }
 .achip.faab { background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); }
 .tteam .s { font: var(--t-sub); color: var(--ink-2); }
 
@@ -203,3 +201,34 @@ button.dr-y[aria-pressed="true"]::after { content: ""; position: absolute; left:
 [data-sort="picks"] .ti-cell .v { font: 600 14px/1.2 var(--f-text); white-space: normal; text-align: right; }
 .dr-year .tlog-year { margin-top: var(--s-2); }
 .bc-p .player-link { color: var(--ink); }
+
+.tteam { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+
+/* What a side got (Assets): the team as a heading, then one line per piece, indented under it; rules only between
+   trades. A pick is its tag, an arrow and the player taken with it; TRADED marks a pick the team traded away. */
+.tside { gap: 0; }
+.tteam { padding: 2px 0 4px; }
+.tteam .team-link { font-weight: 700; }
+.alist { padding-left: var(--s-3); border-left: 2px solid var(--line); margin: 2px 0 var(--s-1); }
+.arow { display: flex; align-items: baseline; gap: var(--s-2); min-height: 30px; padding: 4px 0; }
+.a-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.35 var(--f-text); color: var(--ink); }
+.a-name a { color: var(--ink); }
+.a-pos { margin-left: 6px; font: 600 11px/1 var(--f-board); letter-spacing: .06em; color: var(--ink-3); }
+.a-tag { font: 700 14px/1 var(--f-board); letter-spacing: .03em; color: var(--gold); }
+.a-from { margin-right: 6px; font: 500 13px/1 var(--f-text); color: var(--ink-2); }
+.a-arrow { margin: 0 6px; font-weight: 400; color: var(--ink-3); }
+.a-nil { font-weight: 500; color: var(--ink-3); }
+.a-plain { font-weight: 500; color: var(--ink-2); }
+.a-him { font-weight: 700; color: var(--gold-hi); }
+/* A pick traded on before the draft: the pick and its badge on one line, then who drafted whom. */
+.arow.moved { flex-direction: column; align-items: stretch; gap: 3px; padding: 5px 0; }
+.a-pick { display: flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
+.a-badge { flex: none; padding: 3px 5px 2px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-2); font: 700 10px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.a-by { font: 600 15px/1.35 var(--f-text); color: var(--ink); overflow-wrap: break-word; }
+.a-by a { color: var(--ink); }
+.a-team { font-weight: 600; color: var(--ink-2); }
+.a-verb { font-weight: 400; color: var(--ink-3); }
+.a-more summary { display: flex; align-items: center; min-height: 44px; font: var(--t-label); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); cursor: pointer; list-style: none; }
+.a-more summary::-webkit-details-marker { display: none; }
+.a-more summary::after { content: "BE"; margin-left: 6px; font-size: 12px; }
+.a-more[open] summary::after { content: "B4"; }

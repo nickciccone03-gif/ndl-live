@@ -32,9 +32,11 @@
 .home .sbar { position: relative; display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .home .sbar > i { display: block; height: 100%; border-radius: 2px; background: var(--gold); transition: width 600ms var(--ease-out); }
 
-/* ---- Games: six ruled rows, in matchup order. The whole row is the link to its sheet. ---- */
+/* ---- Games: six ruled rows on desktop (cards below 1000px, see the end of this file), in matchup order. The whole game is the link to its sheet. ---- */
 .home .games { list-style: none; margin: 0; padding: 0; }
 .home .game { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-2); padding: 14px var(--s-1); border-bottom: 1px solid var(--line); color: var(--ink); }
+.home .game .rv { grid-column: 1 / -1; padding-left: 24px; }
+@media (min-width: 1000px) { .home .game .rv { padding: var(--s-3) 0 0 30px; } }
 .home .game:hover { background: var(--surface-1); }
 .home .side { min-width: 0; display: grid; grid-template-columns: 14px 36px minmax(0, 1fr) 92px; column-gap: 10px; align-items: center; }
 .home .hp-seed { text-align: right; font: 800 16px/1 var(--f-board); color: var(--ink-3); }
@@ -266,3 +268,75 @@
 .home .game.bye .mid .lbl { display: block; padding-left: 0; font: 600 11px/1 var(--f-board); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .home .hp-banner { margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-left: 3px solid var(--loss); background: var(--surface-1); color: var(--loss); font: var(--t-cell); }
 @media (min-width: 1000px) { .home .game.bye .mid { grid-template-columns: minmax(0, 1fr); } .home .game.bye .mid .lbl { text-align: center; } }
+
+/* Under desktop width the two teams stack, so a rule between games read the same as the rule inside one: each game is
+   its own card, with the gap between cards marking who played whom. Desktop keeps the ruled rows (sides face each other). */
+@media (max-width: 999px) {
+  .home .games { display: flex; flex-direction: column; gap: var(--s-3); }
+  .home .game { padding: 12px var(--s-2); border: 1px solid var(--line); border-radius: var(--r-object); background: var(--surface-1); }
+  .home .game:hover { background: var(--surface-2); }
+  .home .game.skel { border: 1px solid var(--line); }
+}
+/* On a phone the card is too narrow for record and top scorer on one line: the top scorer takes his own line. */
+@media (max-width: 419px) { .home .game .g-meta { flex-wrap: wrap; row-gap: 6px; } .home .game .g-meta .top { flex-basis: 100%; } }
+
+/* Duds: the lead number is what he scored, in loss red; on phones his projection sits under it. */
+.home .ldr-miss { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.home .duds .ldr-pts { color: var(--loss); }
+.home .ldr-of { font: var(--t-sub); line-height: 1; color: var(--ink-2); white-space: nowrap; }
+@media (min-width: 1000px) { .home .ldr-of { display: none; } }
+
+/* Bench regret: rows are links to the game; the lead number is points left on the bench, "Cost the game" under it. */
+.home .regret a.ldr-row { color: var(--ink); }
+.home .regret a.ldr-row:hover { background: var(--surface-1); }
+.home .rg-av { line-height: 0; }
+/* The moves: on phones a full-width list under the team (from the name column to the right edge); on desktop a column. */
+.home .rg-moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font: var(--t-sub); line-height: 1.25; color: var(--ink-2); }
+.home .rg-moves li { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.home .rg-moves b { font-weight: 600; color: var(--ink); }
+.home .rg-in, .home .rg-out { white-space: nowrap; }
+.home .rg-out { color: var(--ink); }
+.home .rg-shuffle { font: 600 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); align-self: center; }
+.home .rg-m { grid-column: 3 / -1; padding-top: 6px; }
+.home .rg-cell { display: block; }
+.home .regret .ldr-pts { color: var(--ink); } .home .regret .ldr-pts.zero { color: var(--ink-3); }
+.home .rg-cost { font: 700 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--loss); white-space: nowrap; }
+.home .regret .ldr-cell.d.rg-cell { display: none; }
+@media (min-width: 1000px) { .home .regret .ldr-sub, .home .rg-m { display: none; } .home .regret .ldr-cell.d.rg-cell { display: block; padding: 4px 0; } }
+
+/* A finished week's facts (the ledger): rows below desktop width, label and team(s) left, number right. */
+.home .pulse.ledger { display: block; }
+.home .pu.lg { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 12px var(--s-1); border-left: 0; }
+.home .pu.lg + .pu.lg { border-top: 1px solid var(--line); }
+.home .lg-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.home .lg-who { display: flex; align-items: center; gap: 6px; min-width: 0; font: 600 14px/1.25 var(--f-text); color: var(--ink); }
+.home .lg-who .av, .home .lg-who > :first-child { flex: none; }
+.home .lg-ov { font-weight: 400; color: var(--ink-2); }
+.home .lg-sub { display: flex; align-items: center; gap: 6px; font: var(--t-sub); line-height: 1; color: var(--ink-2); }
+.home .lg-num { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.home .pu.lg .pu-v { font-size: 28px; }
+.home .lg-u { font: 600 11px/1 var(--f-board); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+@media (min-width: 1000px) {
+  .home .pulse.ledger { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+  .home .pulse.ledger .pu.lg { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; justify-content: flex-start; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); }
+  .home .pulse.ledger .pu.lg + .pu.lg { border-top: 0; border-left: 1px solid var(--line); }
+  .home .pulse.ledger .pu.lg:first-child { padding-left: var(--s-2); }
+  .home .pulse.ledger .lg-main { display: contents; }
+  .home .pulse.ledger .pu-l { order: 1; } .home .pulse.ledger .lg-num { order: 2; flex-direction: row; align-items: baseline; gap: 6px; }
+  .home .pulse.ledger .pu-l, .home .pulse.ledger .lg-who, .home .pulse.ledger .lg-sub { flex-basis: 100%; }
+  .home .pulse.ledger .lg-who { order: 3; } .home .pulse.ledger .lg-sub { order: 4; }
+  .home .pu.lg .pu-v { font-size: 34px; }
+}
+
+/* Below desktop width the ledger is a summary, not the headline: one line per fact (label, team, number) at a size
+   well under the game scores, so the games come sooner and read as the page's main content. */
+@media (max-width: 999px) {
+  .home .pu.lg { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: 4px; align-items: center; min-height: 44px; padding: 7px var(--s-1); }
+  .home .pu.lg .lg-main { display: contents; }
+  .home .pu.lg .pu-l { grid-column: 1; font-size: 11px; white-space: normal; line-height: 1.2; }
+  .home .pu.lg .lg-who { grid-column: 2; font-size: 13px; }
+  .home .pu.lg .lg-sub { grid-column: 2; } .home .pu.lg .lg-sub.score, .home .pu.lg .lg-u { display: none; }
+  .home .pu.lg .lg-num { grid-column: 3; grid-row: 1 / span 2; }
+  .home .pu.lg .pu-v { font-size: 20px; }
+  .home .pu.lg .lg-who .av, .home .pu.lg .lg-who img { width: 16px; height: 16px; }
+}

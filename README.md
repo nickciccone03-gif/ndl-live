@@ -29,6 +29,8 @@ node scripts/make-og.mjs  # redraws the link-preview card and home-screen icon f
 - `data/managers.json`: each MFL franchise's Sleeper roster today.
 - `data/owners.json`: who ran each franchise, by season (hand-kept; neither MFL nor Sleeper records it). `owners.js` reads it for owner pages, records and credit. See "Editing owners" below.
 - `player.js`: a player's league history (player pages) and the league's player table (Players tab). No DOM.
+- `scenarios.js`: playoff scenarios, exact: every win/loss result of the regular-season games left, ranked by the bylaws' tiebreakers. No DOM.
+- `trades.js`: what a traded pick became (the selection made with it). Picks tie to selections by each draft slot's original franchise, `draft.from` in `data/history.json`, which `scripts/build-history.mjs` resolves from MFL's FP_/DP_ trade tokens with `lib/ported/mfl-picks.js` (ported from Dynasty Command). No DOM.
 - `public/`: the logo and redirects from the old `history.html` and `bylaws.html` links.
 
 Another Sleeper league: add `?league=<id>` before the `#`. History is only kept for The NDL.

@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SEASONS } from "./pull-mfl.mjs";
+import { resolveCurrentPickOrigins, confirmedSlotOrigins } from "../lib/ported/mfl-picks.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (year, key) => {
@@ -128,6 +129,28 @@ const managers = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "managers.js
 // Ten best single-week starts per franchise.
 const bestStarts = Object.values(starts.reduce((by, x) => ((by[x[2]] ??= []).push(x), by), {}))
   .flatMap((rows) => rows.sort((a, b) => b[4] - a[4]).slice(0, 10));
+// Each rookie-draft slot's original franchise (draft.from), from every pick trade in the series replayed against the
+// draft results (lib/ported/mfl-picks.js). Trade results use it to tie a traded pick to the player taken with it. A
+// season whose ledger contradicts itself resolves nothing, and its picks keep no `from`.
+{
+  const moves = [];
+  for (const [year] of SEASONS) for (const t of list(read(year, "transactions_TRADE")?.transactions?.transaction)) {
+    for (const [from, to, gave] of [[t.franchise, t.franchise2, t.franchise1_gave_up], [t.franchise2, t.franchise, t.franchise2_gave_up]])
+      for (const token of String(gave ?? "").split(",").filter((a) => /^(FP|DP)_/.test(a))) moves.push({ token, from, to, timestamp: n(t.timestamp), season: year });
+  }
+  for (const [year, league] of SEASONS) {
+    const unit = list(read(year, "draftResults")?.draftResults?.draftUnit);
+    if (unit.length !== 1) continue;
+    const franchises = list(read(year, "league")?.league?.franchises?.franchise).map((f) => f.id);
+    const selections = list(unit[0].draftPick).filter((x) => x.franchise).map((x) => ({ round: n(x.round), slot: n(x.pick), franchise: x.franchise }));
+    const origins = resolveCurrentPickOrigins({ season: year, franchises, moves: moves.filter((m) => m.season <= year), selections,
+      draftType: unit[0].draftType ?? null, confirmed: confirmedSlotOrigins(String(league), year) });
+    let set = 0;
+    for (const d of drafts) if (d.year === year) { const o = origins.get(`${d.round}:${d.pick}`); if (o) { d.from = o.original; set++; } }
+    if (unit[0].draftType === "SAME" && set < drafts.filter((d) => d.year === year).length) console.warn(`${year}: ${set} of the draft's picks traced to an original franchise`);
+  }
+}
+
 const out = { built: new Date().toISOString().slice(0, 10), managers, seasons, games, drafts, trades, players, rosterScores, bestStarts };
 fs.writeFileSync(path.join(ROOT, "data", "history.json"), JSON.stringify(out));
 console.log(`data/history.json: ${seasons.length} seasons, ${games.length} games, ${drafts.length} picks, ${trades.length} trades, ${rosterScores.length} roster seasons,`,

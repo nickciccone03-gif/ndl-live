@@ -19,6 +19,7 @@
 .sc-team.lead .sc-pts { color: var(--gold-hi); }
 .sc-sub { font: var(--t-sub); color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-left { font: 600 12px/1.2 var(--f-board); letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+.sc-cost { font: 700 12px/1.2 var(--f-board); letter-spacing: .05em; text-transform: uppercase; color: var(--loss); }
 .sc-vs { align-self: center; margin-top: -8px; }
 .sc-tug { padding: 0 var(--s-4) var(--s-4); background: var(--surface-1); border-bottom: 2px solid var(--gold); }
 

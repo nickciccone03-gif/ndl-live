@@ -12,8 +12,7 @@ import { yearsLabel } from "../../owners.js";
 import XWALK from "../../data/players-xwalk.json";
 import managers from "../../data/managers.json";
 import { OWNERS } from "../ui/owners.jsx";
-import { PlayerLink } from "../ui/playerlink.jsx";
-import { assetLabel } from "./history.jsx";
+import { Assets } from "./history.jsx";
 import { Avatar, fx, ordinal } from "../ui/bits.jsx";
 import { canGoBack, navigate } from "../hash.js";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
@@ -117,8 +116,6 @@ function ByOwner({ p, through }) {
 /** Trades, adds and drops, the draft pick and unexplained team changes, newest first. */
 function Timeline({ H, p, mfl, sid, def }) {
   const isHim = (x) => (mfl && x.player === mfl) || (sid && x.sleeper === sid);
-  const chips = (list, giver) => list.length ? <span class="achips">{list.map((x, i) => <span key={i} class={`achip${x.pick ? " pick" : x.faab != null ? " faab" : ""}${isHim(x) ? " him" : ""}`}>
-    {(x.player || x.sleeper) && !isHim(x) ? <PlayerLink mfl={x.player ?? null} sid={x.sleeper ?? null}>{assetLabel(H, x, giver)}</PlayerLink> : assetLabel(H, x, giver)}</span>)}</span> : <span class="s">Nothing</span>;
   const tradeCount = p.trades.length;
   if (!p.timeline.length) return <Module title="League moves" id="moves"><p class="note">No trades or draft pick on file{def ? "" : " for him"}.</p></Module>;
   return <Module title="League moves" meta={`${tradeCount} trade${tradeCount === 1 ? "" : "s"}`} id="moves">
@@ -126,7 +123,7 @@ function Timeline({ H, p, mfl, sid, def }) {
       if (e.kind === "trade") return <li key={k}><span class="tdate label">{day(e.ts)} · Traded</span>
         <div class="tsides">{e.teams.map((fid, i) => <div key={fid} class="tside">
           <span class="tteam"><Link href={`/team/${fid}`} class="team-link">{nameThen(H, fid, e.year)}</Link> <span class="s">{ownerNames(ownersAt(fid, e.year))} · got</span></span>
-          {chips(e.gave[1 - i], e.teams[1 - i])}</div>)}</div></li>;
+          <Assets H={H} list={e.gave[1 - i]} giver={e.teams[1 - i]} taker={fid} isHim={isHim} /></div>)}</div></li>;
       if (e.kind === "gap") return <li key={k} class="pl-gap"><span class="tdate label">{e.year} · Changed teams</span>
         <span class="pl-line">{nameThen(H, e.from, e.year)} → <Link href={`/team/${e.to}`} class="team-link">{nameThen(H, e.to, e.year)}</Link><span class="s"> · MFL waiver and free-agent moves weren't kept</span></span></li>;
       if (e.kind === "draft") return <li key={k} class="pl-draftrow"><span class="tdate label">{e.year} · Drafted</span>

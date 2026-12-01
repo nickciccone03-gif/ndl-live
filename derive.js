@@ -1,3 +1,5 @@
+import { bestLineup, fantasyPositions, slotEligibility } from "./lib/ported/lineup.js";
+
 // Derived numbers for team and rivalry pages (DESIGN.md 6.3). No DOM and no fetches: everything comes from
 // loadLeague (standings.js) and loadHistory (history.js) results, so vitest and node can check it.
 
@@ -347,6 +349,109 @@ export function weekPulse(pairs, fc, seasonScores = []) {
 export function weekLeaders(pairs, n = 5) {
   return pairs.flat().flatMap((s) => s.starters.filter((x) => x.id && x.id !== "0").map((x) => ({ id: x.id, points: x.points, team: s.team })))
     .sort((a, b) => b.points - a.points).slice(0, n);
+}
+
+/**
+ * The week's duds: the starters who fell furthest short of their projection, worst first. `proj` maps a player id to
+ * his projection; `done(id)` says whether his game is over (while the week is live, a player still to play hasn't
+ * missed anything yet). Players with no projection, or who beat it, are left out.
+ */
+export function weekDuds(pairs, proj, done = () => true, n = 5) {
+  if (!proj) return [];
+  return pairs.flat().flatMap((s) => s.starters.filter((x) => x.id && x.id !== "0").map((x) => ({ id: x.id, points: x.points, team: s.team, proj: proj.get(x.id) ?? null })))
+    .filter((x) => x.proj != null && x.proj > 0 && done(x.id) && x.points < x.proj)
+    .map((x) => ({ ...x, miss: x.proj - x.points }))
+    .sort((a, b) => b.miss - a.miss).slice(0, n);
+}
+
+/**
+ * Bench regret for a finished week: for every team, the points its best possible lineup (the league's slots, filled
+ * from that week's starters and bench) would have added, worst first. `moves` pair each bench player the best lineup
+ * starts with a starter whose own slot he could have taken (`empty` for a slot left empty); a change that needs
+ * others moved between slots is marked `shuffle`. `moves` are every change the best lineup makes,
+ * biggest gain first: each bench player it starts, paired with the lowest-scoring starter it sits who could have
+ * filled that player's slot (so a quarterback is never weighed against a defense). `out` is null when the slot was
+ * empty. The moves' gains add up to `left`. `cost` marks a loss the best lineup would
+ * have won against the opponent's actual score. `pairs` are the week's games, `players` maps id → position.
+ */
+export function weekBenchRegret(pairs, slots, players) {
+  const out = [];
+  pairs.forEach((g, k) => g.forEach((s, j) => {
+    const b = bestLineup(s, slots, players), opp = g[1 - j] ?? null;
+    const startedIds = new Set(s.starters.map((x) => x.id)), bestIds = new Set(b.lineup.map((x) => x.id).filter(Boolean));
+    // The bench players the best lineup starts, and the lineup spots they'd take: each starter it sits (with the slot
+    // he actually filled) and each slot left empty.
+    const ins = b.lineup.filter((x) => x.id && !startedIds.has(x.id)).map((x) => ({ id: x.id, points: x.points ?? 0 })).sort((p, q) => q.points - p.points);
+    const outs = s.starters.map((x, i) => ({ id: x?.id && x.id !== "0" ? x.id : null, points: x?.points ?? 0, slot: slots[i] }))
+      .filter((x) => !x.id || !bestIds.has(x.id)).sort((p, q) => p.points - q.points);
+    // A pair is a bench player who could have taken that starter's own slot. Kuhn's matching (best bench players
+    // first, against the lowest-scoring spots first) pairs as many as possible; a reshuffle the best lineup needs that
+    // no direct swap explains leaves a player unpaired rather than pairing a tight end with a defense.
+    const can = (i, o) => fantasyPositions(players?.[i.id]).some((p) => (slotEligibility[o.slot] ?? []).includes(p));
+    const pairOf = new Array(outs.length).fill(-1);
+    const tryIn = (ii, seen) => {
+      for (let oi = 0; oi < outs.length; oi++) {
+        if (seen[oi] || !can(ins[ii], outs[oi])) continue;
+        seen[oi] = true;
+        if (pairOf[oi] < 0 || tryIn(pairOf[oi], seen)) { pairOf[oi] = ii; return true; }
+      }
+      return false;
+    };
+    ins.forEach((_, ii) => tryIn(ii, new Array(outs.length).fill(false)));
+    const paired = new Set(pairOf.filter((ii) => ii >= 0));
+    // What no direct swap explains is a reshuffle: the bench player in, the starter out, by moving others between
+    // slots. Those pair up in order and are marked `shuffle`.
+    const loneIns = ins.filter((_, ii) => !paired.has(ii)), loneOuts = outs.filter((o, oi) => pairOf[oi] < 0 && o.id);
+    const moves = [
+      ...outs.flatMap((o, oi) => pairOf[oi] < 0 ? [] : [{ in: ins[pairOf[oi]], out: o.id ? { id: o.id, points: o.points } : null, empty: !o.id }]),
+      ...loneIns.map((x, i) => ({ in: x, out: loneOuts[i] ? { id: loneOuts[i].id, points: loneOuts[i].points } : null, empty: false, shuffle: true })),
+      ...loneOuts.slice(loneIns.length).map((o) => ({ in: null, out: { id: o.id, points: o.points }, empty: false, shuffle: true })),
+    ].map((m) => ({ ...m, gain: (m.in?.points ?? 0) - (m.out?.points ?? 0) })).filter((m) => m.shuffle || m.gain > 0.005).sort((p, q) => q.gain - p.gain);
+    const lost = opp ? s.points < opp.points : false;
+    out.push({ team: s.team, game: k, actual: s.points, best: b.total, left: b.left, unplaced: b.unplaced,
+      moves,
+      cost: !!opp && lost && b.total > opp.points, lostBy: lost ? opp.points - s.points : 0 });
+  }));
+  return out.sort((a, b) => b.left - a.left);
+}
+
+/**
+ * Revenge games: a starter facing a team that traded him away within the last `days` (365), when that trade was his
+ * last move. After a year he's one of his own team's; a player moved on again since (traded or dropped) isn't carrying
+ * that grudge; a drop is roster churn, not a grudge (owner's rules, with Fable). Defenses don't count. `pairs` are the week's games (Sleeper roster ids, starters by
+ * Sleeper id); `H` is loadHistory's result (trades since 2015 with MFL or Sleeper ids; this season's Sleeper drops in
+ * H.moves, which only count as moving on again). Returns Map game index → [{ sid, side, points, fid, opp, ts (ms) }],
+ * best scorer first.
+ */
+export function revengeGames(pairs, H, { rosterToFid, toMfl = {}, now = Date.now(), days = 365 } = {}) {
+  const out = new Map();
+  if (!H) return out;
+  const since = now - days * 864e5;
+  pairs.forEach((g, k) => {
+    if (g.length !== 2) return;
+    const found = [];
+    g.forEach((side, j) => {
+      const fid = rosterToFid[side.team.id], opp = rosterToFid[g[1 - j].team.id];
+      if (!fid || !opp) return;
+      for (const x of side.starters) {
+        // Sleeper ids for defenses are team codes ("BUF").
+        if (!x.id || x.id === "0" || /^[A-Z]{2,3}$/.test(x.id)) continue;
+        const mfl = toMfl[x.id] ?? null, isHim = (a) => (a.sleeper && a.sleeper === x.id) || (mfl && a.player === mfl);
+        // Every time any team let him go, up to now: traded away (either side of any trade) or dropped.
+        const moves = [];
+        for (const t of H.trades ?? []) {
+          if (t.ts * 1000 > now) continue;
+          t.gave.forEach((list, i) => { if (list.some(isHim)) moves.push({ how: "traded", ts: t.ts * 1000, by: t.teams[i] }); });
+        }
+        for (const m of H.moves ?? []) if (m.ts <= now && m.drops?.includes(x.id)) moves.push({ how: "dropped", ts: m.ts, by: rosterToFid[m.roster] });
+        // Revenge only when his latest move was this opponent trading him away, within the window.
+        const last = moves.sort((p, q) => q.ts - p.ts)[0];
+        if (last && last.how === "traded" && last.by === opp && last.ts >= since) found.push({ sid: x.id, side: j, points: x.points ?? 0, fid, opp, ts: last.ts });
+      }
+    });
+    if (found.length) out.set(k, found.sort((p, q) => q.points - p.points || q.ts - p.ts));
+  });
+  return out;
 }
 
 // ---- Homepage in playoff weeks (DESIGN.md 12): only the championship bracket's games, byes and a bracket strip. ----

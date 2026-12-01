@@ -13,6 +13,7 @@ import { people, OwnerLink, OwnersOf, OWNERS, ownerText } from "../ui/owners.jsx
 import { seasonFinal } from "../../derive.js";
 import { yearsLabel, MIN_SEASONS, recordYear, ownersIn } from "../../owners.js";
 import { PlayerLink } from "../ui/playerlink.jsx";
+import { pickDraft, draftedId, lastDraftYear } from "../../trades.js";
 import "./teams.css";
 import "./owner.css";
 import "./season.css";
@@ -397,10 +398,57 @@ function tradeTallies(H, byOwner) {
   return { list, pairs: Object.values(pairs).sort((p, q) => q.count - p.count) };
 }
 
-/** Trade chips: each asset one chip; picks in gold outline, FAAB plain. */
-const Assets = ({ H, list, giver }) => list.length ? <span class="achips">{list.map((x, i) => <span key={i} class={`achip${x.pick ? " pick" : x.faab != null ? " faab" : ""}`}>
-  {x.player || x.sleeper ? <PlayerLink mfl={x.player ?? null} sid={x.sleeper ?? null}>{assetLabel(H, x, giver)}</PlayerLink> : assetLabel(H, x, giver)}</span>)}</span>
-  : <span class="s">Nothing</span>;
+/** A pick's short tag ("2020 R2", or "2020 2.05" once its slot is known). */
+const pickTag = (p, d = null) => d ? `${d.year} ${d.round}.${String(d.pick).padStart(2, "0")}` : p.slot ? `${p.year} ${p.round}.${String(p.slot).padStart(2, "0")}` : `${p.year} R${p.round}`;
+
+/**
+ * What one side of a trade got: one line per piece under the team that got it. A pick reads as the pick and the
+ * player taken with it ("2021 1.02 → Ja'Marr Chase WR"). A pick that team traded on before the draft (Fable's
+ * design) takes two lines: the pick with a PICK TRADED badge, then "Frank Booth drafted Javonte Williams RB". No points and no winner: with picks and players moving this often,
+ * points can't fairly judge a trade (owner's decision). Five pieces show; the rest fold under "N more". `taker` is the
+ * team that got these pieces; `isHim` marks the page's own player (player pages).
+ */
+export function Assets({ H, list, giver, taker, isHim = null }) {
+  if (!list.length) return <span class="s">Nothing</span>;
+  // Whose pick it was originally, for a pick not drafted yet, when that isn't the team that traded it.
+  const via = (p) => p.from && p.from !== giver ? `${H.managers[p.from]?.name?.trim() ?? p.from}'s` : null;
+  const row = (x, i) => {
+    const him = isHim?.(x);
+    let body, pos = null;
+    if (x.faab != null) body = <span class="a-plain">${x.faab} FAAB</span>;
+    else if (x.pick) {
+      const d = pickDraft(H, x.pick), pid = d ? draftedId(d) : null, tag = <span class="a-tag">{pickTag(x.pick, d)}</span>;
+      // The team that got the pick traded it on before the draft: the pick gets its own line with the badge, and the
+      // selection reads as its own statement under it ("Frank Booth drafted Javonte Williams RB").
+      if (d && taker && d.franchise !== taker) {
+        const pl = pid ? H.players[pid] ?? (typeof d.player === "object" ? d.player : null) : null;
+        const team = H.seasons.find((y) => y.year === d.year)?.franchises?.[d.franchise]?.trim() || H.managers[d.franchise]?.name?.trim() || d.franchise;
+        return <div key={i} class="arow moved">
+          <span class="a-pick">{tag}<span class="a-badge">Pick traded</span></span>
+          {pid ? <span class="a-by"><span class="a-team">{team}</span> <span class="a-verb">drafted</span>{" "}<PlayerLink mfl={pid}>{pl?.name ?? `Player ${pid}`}</PlayerLink>{pl?.pos ? <span class="a-pos">{pl.pos}</span> : null}</span> : null}
+        </div>;
+      }
+      if (pid) {
+        const pl = H.players[pid] ?? (typeof d.player === "object" ? d.player : null);
+        body = <>{tag}<span class="a-arrow" aria-label="became">{"→"}</span><PlayerLink mfl={pid}>{pl?.name ?? `Player ${pid}`}</PlayerLink></>; pos = pl?.pos || null;
+      } else if (d) body = <>{tag}<span class="a-arrow" aria-hidden="true">{"→"}</span><span class="a-nil">not used</span></>;
+      else { const o = via(x.pick); body = <>{o ? <span class="a-from">{o}</span> : null}{tag}{x.pick.year > lastDraftYear(H) ? <span class="a-nil"> not drafted yet</span> : null}</>; }
+    } else {
+      const p = x.player ? H.players[x.player] : players.value?.[x.sleeper];
+      const label = p?.name ?? (x.sleeper ? "Loading…" : `Player ${x.player}`);
+      body = him ? <span class="a-him">{label}</span> : <PlayerLink mfl={x.player ?? null} sid={x.sleeper ?? null}>{label}</PlayerLink>;
+      pos = p?.pos || null;
+    }
+    return <div key={i} class={`arow${him ? " him" : ""}`}>
+      <span class="a-name">{body}{pos ? <span class="a-pos">{pos}</span> : null}</span>
+    </div>;
+  };
+  const shown = list.slice(0, 5), rest = list.slice(5);
+  return <div class="alist">
+    {shown.map(row)}
+    {rest.length ? <details class="a-more"><summary>{rest.length} more</summary>{rest.map((x, i) => row(x, i + 5))}</details> : null}
+  </div>;
+}
 
 function Trades({ H }) {
   const [params, setParams] = useHashParams();
@@ -470,7 +518,7 @@ function Trades({ H }) {
           <span class="tdate label">{new Date(t.ts * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</span>
           <div class="tsides">{t.teams.map((id, k) => <div key={id} class="tside">
             <span class="tteam"><MLink H={H} id={id}>{then(id, t.year)}</MLink> <span class="s">{ownerText(id, t.year)} · got</span></span>
-            <Assets H={H} list={t.gave[1 - k]} giver={t.teams[1 - k]} />
+            <Assets H={H} list={t.gave[1 - k]} giver={t.teams[1 - k]} taker={id} />
           </div>)}</div>
         </li></Fragment>)}</ol>}
       {log.length > shown.length ? <button type="button" class="more pressable" onClick={() => setMore(more + 25)}>Show 25 more of {log.length - shown.length}</button> : null}
