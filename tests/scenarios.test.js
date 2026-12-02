@@ -57,10 +57,12 @@ describe("seed odds", () => {
 describe("playoff odds grid row", () => {
   it("shows every seed and Out, bolds the likeliest, and never says 0 or 100 from a simulation", async () => {
     const { seedRow } = await import("../scenarios.js");
-    const r = seedRow([0, 0.003, 0.37, 0.627], 3);
+    const r = seedRow([0, 0.003, 0.37, 0.627], 3, null, new Set([2, 3, 4]));
     expect(r.map((c) => (c.cmp ?? "") + c.text)).toEqual(["·", "<1", "37", "63"]);
+    // Nothing known to be impossible (no exact math yet): a 0 share reads "<1%", never a dot.
+    expect(seedRow([0, 0.4, 0.6, 0], 3).map((c) => (c.cmp ?? "") + c.text)).toEqual(["<1", "40", "60", "<1"]);
     expect(r.map((c) => c.top)).toEqual([false, false, false, true]);
-    expect(seedRow([0.996, 0.004, 0, 0], 3).map((c) => (c.cmp ?? "") + c.text)).toEqual([">99", "<1", "·", "·"]);
+    expect(seedRow([0.996, 0.004, 0, 0], 3, null, new Set([1, 2])).map((c) => (c.cmp ?? "") + c.text)).toEqual([">99", "<1", "·", "·"]);
   });
 
   it("says <1% for a finish the exact math allows but the simulation never drew, and a dot only when it can't happen", async () => {

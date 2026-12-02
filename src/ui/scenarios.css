@@ -1,8 +1,9 @@
 /* Playoff scenarios (src/ui/scenarios.jsx), Fable's design: each team a block with a header like an odds-grid row
-   (20px avatar, name, record right), then its labels and paths. Every result is three grid cells: a 30px joiner column
-   (OR / +), a 16px mark (W or L tile for the team's own game, the winner's avatar otherwise) and the text, so results
-   line up and a "+" never wraps. Results in a path sit close; a new path starts after a gap. Gold for clinch labels,
-   red for eliminated. Two columns of teams from 900px. */
+   (20px avatar, name, record right), then its labels and options. Each option (one set of results) has a rule down
+   its left side; "+" joins the results inside it, and an OR divider separates options, so a "+" never reads as
+   applying across an OR. Every result is three grid cells: a 14px "+" column, a 16px mark (W or L tile for the
+   team's own game, the winner's avatar otherwise) and the text. Gold for clinch labels, red for eliminated. Two
+   columns of teams from 900px. */
 .scn { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .scn-team { padding: 0 var(--s-1) var(--s-3); border-bottom: 1px solid var(--line); }
 .scn-head { display: grid; grid-template-columns: 22px 20px minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 44px; }
@@ -15,11 +16,11 @@
 .scn-group + .scn-group { margin-top: var(--s-3); }
 .scn-label { margin: var(--s-1) 0 var(--s-2); font: 600 12px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .scn-group.out .scn-label { color: var(--loss); }
-.scn-path { display: grid; grid-template-columns: 30px 16px minmax(0, 1fr); column-gap: 6px; row-gap: 2px; align-items: start; }
-.scn-path + .scn-path { margin-top: 10px; }
-/* OR and + share one centered column, same size, so they line up down a team. */
-.scn-join { font: 700 11px/20px var(--f-board); letter-spacing: .06em; color: var(--ink-3); text-align: center; }
-.scn-join.plus { font: 600 16px/20px var(--f-text); letter-spacing: 0; color: var(--ink-2); }
+.scn-path { display: grid; grid-template-columns: 14px 16px minmax(0, 1fr); column-gap: 6px; row-gap: 2px; align-items: start; padding: 2px 0 2px 8px; border-left: 2px solid var(--line-2); }
+/* OR between options: its own line with a rule after it. */
+.scn-or { display: flex; align-items: center; gap: var(--s-2); margin: 6px 0; font: 700 11px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.scn-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.scn-join { font: 600 16px/20px var(--f-text); color: var(--ink-2); text-align: center; }
 .scn-mark { display: grid; place-items: center; height: 20px; }
 .scn-mark i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; background: var(--surface-2); font: 800 11px/1 var(--f-board); font-style: normal; }
 .scn-mark i.W { color: var(--win); } .scn-mark i.L { color: var(--loss); }

@@ -162,8 +162,8 @@ export function topSeeds(x, seeds, field) {
 /**
  * One team's row of the Playoff odds grid: a cell per seed 1..field and one for missing the playoffs, from the
  * simulation's seed shares. Each cell is { text, cmp: "<" | ">" | null, pct, top, nil }: "37" (pct), "<1" or ">99"
- * (never 0 or 100 from a simulation), "·" only for a finish the exact math rules out (`possible`: the set of seeds,
- * and field + 1 for missing, some outcome allows; a finish it allows that the simulation never drew reads "<1"), or
+ * (never 0 or 100 from a simulation), "·" only for a finish known to be impossible (`possible`: the set of seeds, and
+ * field + 1 for missing, that can still happen; null when nothing is known, so every 0 share reads "<1"), or
  * "IN" in the seed the exact math has locked (the rest of that row then reads "·"). `top` marks the team's most likely
  * finish (its locked seed when it has one).
  */
@@ -172,7 +172,9 @@ export function seedRow(seeds, field, lockedSeed = null, possible = null) {
   const top = lockedSeed ? lockedSeed - 1 : s.reduce((b, v, i) => v > s[b] ? i : b, 0);
   return s.map((p, k) => {
     if (lockedSeed) return k === lockedSeed - 1 ? { text: "IN", cmp: null, pct: false, top: true, nil: false } : { text: "·", cmp: null, pct: false, top: false, nil: true };
-    if (!p && (!possible || !possible.has(k + 1))) return { text: "·", cmp: null, pct: false, top: false, nil: true };
+    // A dot only where it's known to be impossible; with nothing known (no exact math yet), a 0 share reads "<1%",
+    // which is always true.
+    if (!p && possible && !possible.has(k + 1)) return { text: "·", cmp: null, pct: false, top: false, nil: true };
     if (!p) return { text: "1", cmp: "<", pct: true, top: false, nil: false };
     if (p < 0.005) return { text: "1", cmp: "<", pct: true, top: k === top, nil: false };
     if (p >= 0.995) return { text: "99", cmp: ">", pct: true, top: k === top, nil: false };
