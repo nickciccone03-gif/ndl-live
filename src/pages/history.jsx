@@ -67,7 +67,7 @@ function Trophy({ H }) {
       <ul>{champs.slice(0, 4).map((t) => <li key={t.id}><OwnerLink pid={t.id} /><span class="shields" aria-label={`${t.titles}`}>{Array.from({ length: t.titles }, (_, i) => <Shield key={i} filled size={12} />)}</span></li>)}</ul>
       <Link href="/history/all-time" class="more-link pressable">All {champs.length} champions</Link>
     </div>
-    <Module title="The plates" meta={`${finals.filter((x) => x.f).length} titles since ${Math.min(...H.seasons.map((s) => s.year))}`} id="plates">
+    <Module title="Seasons" meta={`${finals.filter((x) => x.f).length} titles since ${Math.min(...H.seasons.map((s) => s.year))}`} id="seasons">
       <ol class="plates tr-wall">{finals.map(({ s, f }) => <li key={s.year}>
         {!f ? <Link href={`/season/${s.year}`} class="plate blank" aria-label={`${s.year} season`}>
           <span class="plate-year">{s.year}</span><span class="plate-champ">In progress</span>
@@ -80,7 +80,7 @@ function Trophy({ H }) {
           <span class="plate-mark" aria-hidden="true"><Shield filled size={14} /></span>
         </Link>}
       </li>)}</ol>
-      <p class="note">Each plate: the champion as the team was named that year, the final's score, and the seeds that met in it.</p>
+      <p class="note">Each season: the champion as the team was named that year, the final's score, and the seeds that met in it.</p>
     </Module>
   </>;
 }
@@ -468,6 +468,29 @@ function Trades({ H }) {
   const set = (next) => setParams({ ...Object.fromEntries(params), ...next });
   const then = (fid, y) => H.seasons.find((s) => s.year === y)?.franchises?.[fid]?.trim() || H.managers[fid]?.name || fid;
   return <>
+    <Module title="Trade log" meta={`${log.length} trade${log.length === 1 ? "" : "s"}`} id="log">
+      <ol class="tr-years" aria-label="Trades each year">{perYear.map(({ y, n }) => <li key={y}>
+        <button type="button" class="tr-ybar pressable" aria-pressed={year === String(y)} onClick={() => set({ y: year === String(y) ? "" : String(y) })} aria-label={`${y}: ${n} trades`}>
+          <span class="tr-bar"><i style={{ height: `${(n / peak) * 100}%` }} /></span><b class="board-num">{n}</b><span class="tr-y">{"\u2019"}{String(y).slice(2)}</span></button></li>)}</ol>
+      <div class="controls">
+        <label class="sr-only" for="log-m">Franchise</label>
+        <select id="log-m" value={who} onChange={(e) => set({ m: e.currentTarget.value })}><option value="">All teams</option>
+          {[...H.list].sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+        <label class="sr-only" for="log-y">Year</label>
+        <select id="log-y" value={year} onChange={(e) => set({ y: e.currentTarget.value })}><option value="">All years</option>
+          {perYear.filter((x) => x.n).map(({ y }) => <option key={y} value={y}>{y}</option>).reverse()}</select>
+      </div>
+      {!log.length ? <Empty title="No trades match." /> : <ol class="tlog">{shown.map((t, i) => <Fragment key={`${t.ts}-${i}`}>
+        {i === 0 || shown[i - 1].year !== t.year ? <li class="tlog-year board-num" aria-hidden="true">{t.year}</li> : null}
+        <li>
+          <span class="tdate label">{new Date(t.ts * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</span>
+          <div class="tsides">{t.teams.map((id, k) => <div key={id} class="tside">
+            <span class="tteam"><MLink H={H} id={id}>{then(id, t.year)}</MLink> <span class="s">{ownerText(id, t.year)} · got</span></span>
+            <Assets H={H} list={t.gave[1 - k]} giver={t.teams[1 - k]} taker={id} />
+          </div>)}</div>
+        </li></Fragment>)}</ol>}
+      {log.length > shown.length ? <button type="button" class="more pressable" onClick={() => setMore(more + 25)}>Show 25 more of {log.length - shown.length}</button> : null}
+    </Module>
     <Module title="Trades" meta={`${H.trades.length} since ${first}`} id="trades">
       <div class="lens" role="group" aria-label="Trade lens">
         <button type="button" class="lens-tab pressable" aria-pressed={lens === "most"} onClick={() => set({ lens: "" })}>Most trades</button>
@@ -500,29 +523,6 @@ function Trades({ H }) {
       </ul>}
       <p class="note">{byFranchise ? "Counted by franchise across every owner it has had." : "Counted for whoever ran each team when the trade was made; a co-owner counts each trade."} Picks and players: each one sent or received.</p>
     </Module>
-    <Module title="Trade log" meta={`${log.length} trade${log.length === 1 ? "" : "s"}`} id="log">
-      <ol class="tr-years" aria-label="Trades each year">{perYear.map(({ y, n }) => <li key={y}>
-        <button type="button" class="tr-ybar pressable" aria-pressed={year === String(y)} onClick={() => set({ y: year === String(y) ? "" : String(y) })} aria-label={`${y}: ${n} trades`}>
-          <span class="tr-bar"><i style={{ height: `${(n / peak) * 100}%` }} /></span><b class="board-num">{n}</b><span class="tr-y">{"\u2019"}{String(y).slice(2)}</span></button></li>)}</ol>
-      <div class="controls">
-        <label class="sr-only" for="log-m">Franchise</label>
-        <select id="log-m" value={who} onChange={(e) => set({ m: e.currentTarget.value })}><option value="">All teams</option>
-          {[...H.list].sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-        <label class="sr-only" for="log-y">Year</label>
-        <select id="log-y" value={year} onChange={(e) => set({ y: e.currentTarget.value })}><option value="">All years</option>
-          {perYear.filter((x) => x.n).map(({ y }) => <option key={y} value={y}>{y}</option>).reverse()}</select>
-      </div>
-      {!log.length ? <Empty title="No trades match." /> : <ol class="tlog">{shown.map((t, i) => <Fragment key={`${t.ts}-${i}`}>
-        {i === 0 || shown[i - 1].year !== t.year ? <li class="tlog-year board-num" aria-hidden="true">{t.year}</li> : null}
-        <li>
-          <span class="tdate label">{new Date(t.ts * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</span>
-          <div class="tsides">{t.teams.map((id, k) => <div key={id} class="tside">
-            <span class="tteam"><MLink H={H} id={id}>{then(id, t.year)}</MLink> <span class="s">{ownerText(id, t.year)} · got</span></span>
-            <Assets H={H} list={t.gave[1 - k]} giver={t.teams[1 - k]} taker={id} />
-          </div>)}</div>
-        </li></Fragment>)}</ol>}
-      {log.length > shown.length ? <button type="button" class="more pressable" onClick={() => setMore(more + 25)}>Show 25 more of {log.length - shown.length}</button> : null}
-    </Module>
   </>;
 }
 
@@ -543,7 +543,7 @@ function Board({ H, rows }) {
 }
 
 /** Picks as ranked rows: pick number, the player (his page), and the team as it was named with its owner then. */
-const PickRows = ({ H, rows, withYear }) => <ul class="ti" data-sort="picks">{rows.map((d) => <li key={`${d.year}-${d.round}-${d.pick}`}>
+const PickRows = ({ H, rows, withYear }) => <ul class="ti" data-sort="drafted">{rows.map((d) => <li key={`${d.year}-${d.round}-${d.pick}`}>
   <div class="ti-row">
     <span class={`ti-pos board-num pk${d.round === 1 ? " gold" : ""}`}>{withYear ? <i>{d.year}</i> : null}{pickNo(d)}</span>
     <span class="ti-who"><span class="ti-name">{d.player.id === "0000" ? <span class="s">Pick not used</span> : <PlayerLink mfl={d.player.id}>{d.player.name}</PlayerLink>}</span>

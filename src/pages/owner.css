@@ -50,9 +50,9 @@
 .vs-chip.up b { color: var(--win); }
 .vs-chip.down b { color: var(--loss); }
 
-.of-fin { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.of-fin { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; padding: 6px 0; }
 .of-top { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.of-fin .s { font: var(--t-sub); color: var(--ink-2); text-align: right; white-space: normal; }
+.htable .of-fin .s { max-width: 100%; text-align: right; white-space: normal; overflow: visible; overflow-wrap: break-word; }
 
 @media (min-width: 900px) {
   .cs-bar { height: 88px; }

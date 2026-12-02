@@ -14,7 +14,7 @@ import "./odds.css";
 
 /**
  * A simulated chance as a label. The simulation never proves anything, so its extremes read ">99%" and "<1%"; only a
- * clinch or elimination by record (`sure`: true or false) reads "100%" or "Out".
+ * clinch or elimination (`sure`: true or false) reads "100%" or "Out".
  */
 export const pctLabel = (p, sure = null) => sure === true ? "100%" : sure === false ? "Out" : p == null ? "—"
   : p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : p < 0.01 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`;
@@ -45,7 +45,7 @@ function Power({ d, f }) {
         <td class={`board-num op${s.out ? " gone" : ""}`}>{pctLabel(t.bye, s.bye)}</td>
         <td class={`board-num op title${s.out ? " gone" : ""}`}>{s.out ? "Out" : pctLabel(t.title)}</td>
       </tr>; })}</tbody></table></div>
-    <p class="note">Power: expected points a week, Sleeper's projections for the weeks left blended with points scored a game ({Math.round(f.weight * 100)}% scoring after {d.completed} weeks). Arrows: change from the same ranking with one fewer week of results. 100% and Out only once clinched or eliminated by record. Odds: the rest of the season and the bylaws' bracket played {f.runs.toLocaleString()} times, weekly scores ±{f.spread.spread} (the league's last three seasons), ranked by the league's tiebreakers.</p>
+    <p class="note">Power: expected points a week, Sleeper's projections for the weeks left blended with points scored a game ({Math.round(f.weight * 100)}% scoring after {d.completed} weeks). Arrows: change from the same ranking with one fewer week of results. 100% and Out only once clinched or eliminated ({exact ? "whatever happens in the games left" : "by record alone"}). Odds: the rest of the season and the bylaws' bracket played {f.runs.toLocaleString()} times, weekly scores ±{f.spread.spread} (the league's last three seasons), ranked by the league's tiebreakers.</p>
   </Module>;
 }
 

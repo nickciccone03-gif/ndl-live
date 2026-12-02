@@ -17,6 +17,7 @@
 //   last regular week every team plays once, so another team's result needs only its winner ("Team Snake win"); the
 //   team's own keeps its opponent. Hidden once no team is in contention.
 import { Fragment } from "preact";
+import { Link } from "wouter-preact";
 import { playoffScenarios, weeksLeft, seedRow } from "../../scenarios.js";
 import { seasonOdds } from "../store.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
@@ -101,6 +102,7 @@ export function Scenarios({ d, schedule }) {
         </li></Fragment>)}</ol>
       </div>
       <p class="note">Each team's chance of finishing in each seed, or out, across 5,000 simulated seasons; its most likely finish in bold. Clinched: in whatever happens{s ? "" : ", by record"}.</p>
+      <Link href="/standings/odds" class="more-link pressable">Power and title odds</Link>
     </Module> : null}
     {withPaths.length ? <Module title="Playoff scenarios" meta={`Week ${s.week}${s.weeksLeft > 1 ? `, ${s.weeksLeft} weeks left` : ", the last regular week"}`} id="scenarios">
       <ul class="scn">{withPaths.map(({ t, l }) => <li key={t.id} class="scn-team">

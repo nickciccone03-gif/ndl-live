@@ -44,7 +44,7 @@ export function DraftPage() {
               <td class="l"><div class="race-team"><Avatar team={x.team} size={28} />
                 <span class="race-who"><span class="v"><TeamLink team={x.team} />{x.coinFlip ? <abbr class="flip" title="Tied on potential points and record: a coin flip decides">FLIP</abbr> : null}</span>
                   {x.holder.id !== x.team.id ? <span class="held">Held by <TeamLink team={x.holder} /></span> : <span class="s">@{x.team.username}</span>}</span></div></td>
-              <td class="board-num pp">{fx(x.team.pp)}</td>
+              <td class="board-num race-pp">{fx(x.team.pp)}</td>
               <td class="ahead">{i && !x.finalist ? `+${fx(x.team.pp - r.rows[i - 1].team.pp)}` : "—"}</td>
             </tr>)}</tbody>
           </table>

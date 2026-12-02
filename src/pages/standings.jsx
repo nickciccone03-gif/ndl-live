@@ -12,7 +12,7 @@ import { Avatar, Shield, TeamLink, Segments, rec, pct, fx } from "../ui/bits.jsx
 import { Loading, Failed, Module } from "../ui/states.jsx";
 import "./standings.css";
 
-export const TABS = [{ href: "/standings", label: "Standings" }, { href: "/standings/odds", label: "Odds" }, { href: "/draft", label: "Draft" }];
+export const TABS = [{ href: "/standings", label: "Standings" }, { href: "/standings/odds", label: "Odds" }, { href: "/draft", label: "Draft race" }];
 
 function useWide(query) {
   const [on, set] = useState(() => matchMedia(query).matches);
@@ -186,7 +186,7 @@ export function StandingsPage() {
       {d.mismatched.length ? <p class="banner" role="alert">Records differ from Sleeper's for {d.mismatched.map((t) => t.name).join(", ")}; the table may be off.</p> : null}
       <Table d={d} />
       <p class="note">{!d.completed ? "No weeks are final yet. Standings start after week 1. " : ""}{wide ? "" : "Second lines: streak · FAAB, win %, average PF and PA, efficiency, all-play record. "}
-        BYE, IN and OUT: clinched a bye, clinched a playoff spot, eliminated (by record alone). Shields: playoff seeds as it stands, filled for a bye.</p>
+        BYE, IN and OUT: clinched a bye, clinched a playoff spot, eliminated ({exactMarks(d, forecastInputs.value?.schedule, d.league.settings.playoff_teams ?? 6) ? "whatever happens in the games left" : "by record alone"}). Shields: playoff seeds as it stands, filled for a bye.</p>
       <div class="below"><PlayoffPicture d={d} /><Tiebreakers d={d} /></div>
     </>}
   </>;

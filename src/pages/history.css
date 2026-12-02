@@ -193,12 +193,12 @@ button.dr-y[aria-pressed="true"]::after { content: ""; position: absolute; left:
 .dr-name { font: 700 24px/1.15 var(--f-plate); color: var(--gold-hi); }
 .dr-name .player-link { display: inline-block; padding: 10px 0; margin: -10px 0; }
 .dr-first .s { font: var(--t-sub); color: var(--ink-2); }
-[data-sort="picks"] :is(.ti-cols, .ti-row) { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 42%); }
-[data-sort="picks"] .ti-pos.pk { font-size: 16px; text-align: left; }
-[data-sort="picks"] .ti-pos.pk i { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); }
-[data-sort="picks"] .ti-pos.gold { color: var(--gold); }
-[data-sort="picks"] .ti-name .player-link, [data-sort="picks"] .ti-cell .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
-[data-sort="picks"] .ti-cell .v { font: 600 14px/1.2 var(--f-text); white-space: normal; text-align: right; }
+[data-sort="drafted"] :is(.ti-cols, .ti-row) { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 42%); }
+[data-sort="drafted"] .ti-pos.pk { font-size: 16px; text-align: left; }
+[data-sort="drafted"] .ti-pos.pk i { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); }
+[data-sort="drafted"] .ti-pos.gold { color: var(--gold); }
+[data-sort="drafted"] .ti-name .player-link, [data-sort="drafted"] .ti-cell .team-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+[data-sort="drafted"] .ti-cell .v { font: 600 14px/1.2 var(--f-text); white-space: normal; text-align: right; }
 .dr-year .tlog-year { margin-top: var(--s-2); }
 .bc-p .player-link { color: var(--ink); }
 

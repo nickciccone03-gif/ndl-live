@@ -9,6 +9,7 @@ import { Avatar, TugBar, TeamLink, rec, fx } from "../ui/bits.jsx";
 import { leaderOf } from "../live.js";
 import { Roll } from "../ui/motion.jsx";
 import { pctLabel } from "./odds.jsx";
+import { PlayerLink } from "../ui/playerlink.jsx";
 import { useRevenge, RevengeList } from "../ui/revenge.jsx";
 import "./matchup.css";
 
@@ -41,7 +42,7 @@ function Player({ x, right, hot, f }) {
     <div class="pl-row">
       <Headshot id={x.id} p={p} />
       <span class="pl-who">
-        <span class="pl-name">{p ? shortName(p) : <span class="skeleton name-skel" />}</span>
+        <span class="pl-name">{p ? <PlayerLink sid={x.id}>{shortName(p)}</PlayerLink> : <span class="skeleton name-skel" />}</span>
         <span class="pl-meta">{p ? [p.pos, p.team].filter(Boolean).join(" · ") : ""}{inj && f?.state !== "playing" && f?.state !== "final" ? <b class="inj">{inj}</b> : null}{gameNote(f) ? <b class={`gs ${f.state}`}>{gameNote(f)}</b> : null}</span>
       </span>
       <span class="pl-pts-wrap">

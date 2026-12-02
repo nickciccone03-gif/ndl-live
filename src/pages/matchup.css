@@ -38,7 +38,8 @@
 .pl-row { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .pl.r .pl-row { flex-direction: row-reverse; text-align: right; }
 .pl-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pl-name { font: var(--t-cell); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-name { font: var(--t-cell); color: var(--ink-2); white-space: nowrap; }
+.pl-name .player-link { display: block; overflow: hidden; text-overflow: ellipsis; padding: 14px 0; margin: -14px 0; }
 .pl-meta { font: var(--t-sub); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-pts { flex: none; font: 700 19px/1 var(--f-board); color: var(--ink-2); }
 .pl.hot .pl-name, .pl.hot .pl-pts { color: var(--ink); }

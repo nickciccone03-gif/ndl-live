@@ -82,6 +82,7 @@
 .home .ldr-row { display: grid; grid-template-columns: 14px 36px minmax(0, 1fr) 72px; column-gap: 10px; align-items: center; min-height: 56px; padding: 8px var(--s-1); border-bottom: 1px solid var(--line); }
 .home .ldr-shot { width: 36px; height: 36px; border-radius: 999px; object-fit: cover; background: var(--surface-3); box-shadow: 0 0 0 1px var(--line-2); }
 .home .ldr-name { font: 600 15px/1.2 var(--f-text); color: var(--ink); overflow-wrap: break-word; }
+.home .ldr-name .player-link { display: inline-block; padding: 13px 0; margin: -13px 0; }
 .home .ldr-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--t-sub); line-height: 1; color: var(--ink-2); }
 .home .ldr-sub > span:first-child { white-space: nowrap; }
 .home .ldr-sub .tm { display: contents; }
@@ -102,7 +103,6 @@
 .home .gt .o { font: 700 15px/1 var(--f-board); color: var(--ink); white-space: nowrap; }
 .home .grp.out .avatar { opacity: .55; }
 .home .grp-more { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font: 700 13px/1 var(--f-board); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
-.home .gm-t { display: none; }
 .home .grp-more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .home .rc-row { display: grid; grid-template-columns: 14px 36px minmax(0, 1fr) 46px 64px; column-gap: 10px; align-items: center; min-height: 64px; padding: 10px var(--s-1); border-bottom: 1px solid var(--line); color: var(--ink); }
@@ -199,7 +199,6 @@
 
   .home .grp { grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: var(--s-4); min-height: 64px; padding: 10px var(--s-2); }
   .home .grp-t { gap: 10px var(--s-6); }
-  .home .gm-t { display: inline; }
   .home .gt { gap: var(--s-2); } .home .gt .nm { display: inline; font: 600 16px/1.15 var(--f-plate); }
   .home .gt .o { font-size: 17px; color: var(--gold-hi); }
   .home .rc-row { grid-template-columns: 20px 44px minmax(190px, 270px) minmax(240px, 1fr) 96px minmax(200px, 1fr) 84px; column-gap: var(--s-4); min-height: 68px; padding: 10px var(--s-2); }

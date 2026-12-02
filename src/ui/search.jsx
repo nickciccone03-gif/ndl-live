@@ -1,5 +1,5 @@
-// Site search: one box over players, owners, teams (every name a franchise has played under), seasons and the
-// bylaws. Opens from the top bar's search button, "/" or Ctrl/Cmd+K. Everything it searches is already in the browser:
+// Site search: one box over players, owners, teams (every name a franchise has played under), seasons, the odds and
+// playoff scenarios, and the bylaws. Opens from the top bar's search button, "/" or Ctrl/Cmd+K. Everything it searches is already in the browser:
 // league history, the ownership file, the bylaws text and Sleeper's player list for this season's rosters.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
@@ -61,6 +61,13 @@ function buildIndex(H, P, d) {
     const champ = s.champion ? ownersIn(OWNERS, s.champion, s.year).map((p) => OWNERS.people[p]).join(" & ") : null;
     items.push({ kind: "Seasons", label: `${s.year} season`, sub: champ ? `Champion ${champ}` : "In progress", href: `/season/${s.year}`, keys: [String(s.year), `${s.year} season`] });
   }
+  // The odds, and the homepage's odds grid and scenarios while they show (`at`: the module to scroll to).
+  items.push({ kind: "Pages", label: "Odds", sub: "Power rankings, playoff, bye and title odds", href: "/standings/odds", keys: ["Odds", "Power rankings", "Title odds"] });
+  if (d && d.completed < d.lastRegular) {
+    items.push({ kind: "Pages", label: "Playoff odds", sub: "Each team's chance of each seed, on Scores", href: "/", at: "playoff-odds", keys: ["Playoff odds", "Seed odds"] });
+    // Exact scenarios run in the last two weeks (scenarios.js).
+    if (d.lastRegular - d.completed <= 2) items.push({ kind: "Pages", label: "Playoff scenarios", sub: "Who can clinch or be eliminated this week, on Scores", href: "/", at: "scenarios", keys: ["Playoff scenarios", "Scenarios", "Clinching scenarios"] });
+  }
   // Players: everyone in league history (by MFL id, linked to Sleeper where known) and everyone on a roster today.
   const seen = new Set();
   if (H) for (const [mfl, p] of Object.entries(H.players)) {
@@ -79,7 +86,21 @@ function buildIndex(H, P, d) {
   return items;
 }
 
-const GROUPS = [["Owners", 5], ["Teams", 5], ["Players", 6], ["Seasons", 3], ["Rules", 4]];
+const GROUPS = [["Owners", 5], ["Teams", 5], ["Players", 6], ["Seasons", 3], ["Pages", 3], ["Rules", 4]];
+
+/** Scroll to a module on the page just opened, once it's there (the odds take a moment); a scroll or tap of the reader's stops it. */
+function scrollWhenReady(id) {
+  const until = Date.now() + 10_000, hash = location.hash;
+  let stopped = false;
+  const stop = () => { stopped = true; };
+  const look = () => {
+    if (stopped || location.hash !== hash || Date.now() > until) return;
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ block: "start" }); else setTimeout(look, 150);
+  };
+  // Listening starts a beat later, so the Enter that opened the result doesn't count.
+  setTimeout(() => { for (const e of ["wheel", "touchstart", "keydown"]) addEventListener(e, stop, { once: true, passive: true }); look(); }, 150);
+}
 
 /** Results for a query, grouped and ranked; rule sections match their heading or, with a snippet, their text. */
 function find(index, rules, raw) {
@@ -116,7 +137,7 @@ function SearchDialog({ onClose }) {
   const groups = useMemo(() => find(index, rules, q), [index, rules, q]);
   const flat = groups.flatMap(([, l]) => l);
   useEffect(() => setAt(0), [q]);
-  const go = (it) => { if (!it) return; onClose(); navigate(it.href); };
+  const go = (it) => { if (!it) return; onClose(); navigate(it.href); if (it.at) scrollWhenReady(it.at); };
   const onKey = (e) => {
     if (e.key === "Escape") { e.preventDefault(); onClose(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); setAt((i) => Math.min(flat.length - 1, i + 1)); }

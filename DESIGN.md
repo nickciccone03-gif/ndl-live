@@ -231,17 +231,21 @@ src/
 | `#/week/:w` | Scores for week `w` | week stepper |
 | `#/week/:w/game/:m` | **Matchup sheet** over Scores | the `<dialog>` |
 | `#/standings` | **Standings**: table, playoff picture, tiebreakers. `?sort=pf&dir=desc` | `index.html` standings + tiebreakers |
+| `#/standings/odds` | **Odds**: power rankings, playoff, bye and title odds, could've/would've | new |
 | `#/draft` | **Draft race** | `index.html` draft race |
 | `#/teams` | **Teams** index | new |
 | `#/team/:fid` | **Team page** (`fid` = MFL franchise id, `0001`–`0012`) | new |
 | `#/rivals` | **Rivals**: 12×12 grid, pair picker | `history.html` head-to-head |
 | `#/rivals/:a/:b` | **Rivalry page** | new |
+| `#/players` | **Players** index | new |
+| `#/player/:id` | **Player page** (Sleeper id or team code, or `m` + MFL id) | new |
 | `#/history` | **Trophy room** (champions) | `history.html` champions |
-| `#/history/all-time` | All-time standings | same |
+| `#/history/all-time` | All-time (owners; `#/history/owners` opens the same page) | same |
 | `#/history/records` | Record book. `?r=high` | same |
-| `#/history/trades` | Trades. `?open=0007` | same |
+| `#/history/trades` | Trades. `?m=0007&y=2025` filters the log; `?lens=pairs&by=franchise` the rankings | same |
 | `#/history/drafts` | Draft history. `?y=2025` or `?t=0012` | same |
 | `#/season/:year` | **Season page** | new |
+| `#/owner/:pid` | **Owner page** | new |
 | `#/rules` | **Bylaws**. `#/rules/:section` scrolls to it | `bylaws.html` |
 | anything else | Not found: "No page here." + link to Scores | |
 
@@ -257,13 +261,15 @@ src/
 └───────────────────────────────────────┘
 ```
 
-- Standings tab owns `#/standings` and `#/draft` (a two-segment control at the top of both: Standings | Draft race).
-- Teams tab owns `#/teams`, `#/team/*`, `#/rivals*` (segments on the index: Teams | Rivals).
-- History tab owns `#/history*` and `#/season/*` (a horizontally scrolling chip row: Trophy room, All-time, Records, Trades, Drafts).
+- Standings tab owns `#/standings*` and `#/draft` (segments at the top of each: Standings | Odds | Draft race).
+- Teams tab owns `#/teams`, `#/team/*`, `#/rivals*`, `#/player*` (segments: Teams | Rivals | Players).
+- History tab owns `#/history*`, `#/season/*` and `#/owner/*` (a horizontally scrolling chip row: Trophy room, All-time, Records, Trades, Drafts).
 - Active tab: gold icon and label, 2px gold rule on top. Tapping the active tab scrolls to top.
 - The Scores tab shows the live dot while any game this week has points and the week isn't final.
 
 **Desktop (900px and up)**: the tab bar becomes a sticky top bar: logo + "NDL Central" left, the five sections center as text links (active = gold with a 2px underline), the updated stamp right. Section sub-navigation (segments, chips) sits under the page title. No sidebar.
+
+Scroll: a new page opens at the top (`hash.js navigate`). Opening or closing a matchup sheet, changing a query (a sort, a filter) and moving to a Rules section keep the reader's place or scroll themselves; Back returns to where the reader was.
 
 Back behaviour: the matchup sheet is a route, so browser Back, the close button, Escape and a backdrop tap all close it. Opened from a deep link with no history behind it, closing navigates to `#/week/:w` instead of leaving the site.
 
@@ -364,7 +370,7 @@ At 320px the headshots drop out and names take the width. Live: points roll on e
 
 ### 5.3 Standings (`#/standings`)
 
-1. **Segments**: Standings | Draft race.
+1. **Segments**: Standings | Odds | Draft race.
 2. **Table**. Header note right: "Through week 11".
    - **1100px and up**: the full table, same 15 columns as today (Team, W, L, T if any, Pct, Strk, Eff, PP, PF, Avg PF, PA, Avg PA, All-Play, AP Pct, FAAB), sticky team column, sortable headers (button in each `th`, `aria-sort`, arrow icon).
    - **Under 1100px**: today's compact six-column, two-line layout, kept as is: Team (streak · FAAB under), Rec (pct under), PF (avg under), PA (avg under), PP (eff % under), AP (record under). Column widths as today (32/12/…/16%), row height 52.
@@ -431,7 +437,7 @@ States: preseason (all PP 0) = "The race starts after week 1."
 The showpiece. Works from history alone if Sleeper is down (live modules show their error state).
 
 1. **Hero**: avatar 72px, team name (`--t-title`, wraps), @handle, "Since 2015 · N seasons". Shields for titles with the years beneath. Share button.
-2. **This season**: a four-cell fact table: Record (and rank), PF (and rank), PP (and rank), All-play. Then a **week strip**: one cell per regular-season week, W/L letter, score under it, opponent avatar; current week outlined; tap goes to that matchup.
+2. **This season**: this week's game first (a card linking to its matchup; before kickoff, both sides' projected finals labelled "projected", as on Scores, or no score until they load), then a four-cell fact table: Record (and rank), PF (and rank), PP (and rank), All-play. Then a **week strip**: one cell per regular-season week, W/L letter, score under it, opponent avatar; current week outlined (no score before kickoff); tap goes to that matchup.
 3. **Draft position**: "Picking 6th in 2027 as it stands. Held by CJ's Team." (from `d.draft.rows`; omitted when not the original team's row.)
 4. **Roster**: grouped QB / RB / WR / TE / DEF, then Taxi and IR. Row: headshot, name, NFL team, injury tag. Starters this week marked with a dot. (From `rosters` + `loadPlayers`.)
 5. **Year by year**: one row per season, newest first: year, the name the franchise played under that year (from `seasons[].franchises`), record, PF, finish (seed shield if a playoff team; "Champion" plate / "Runner-up" where true). Row links to the season page.
@@ -498,7 +504,7 @@ Chip row under the title: Trophy room · All-time · Records · Trades · Drafts
 **Trophy room (`#/history`)**
 
 1. **Title count**: managers with titles, sorted by count: name, shields. One line.
-2. **The plates**: one per season, newest first. The current season is an unengraved plate: "2026 · In progress, week 12". Each plate: year in Board 900, champion in Plate 700, "over {runner-up}", the name the team played under that year when different ("as OBJYN"), the #1 seed on a second line. Tap → season page. Phone: one column, plates 96px tall. Desktop: a 3-column wall.
+2. **Seasons**: one plate per season, newest first. The current season is an unengraved plate: "2026 · In progress, week 12". Each plate: year in Board 900, champion in Plate 700, "over {runner-up}", the name the team played under that year when different ("as OBJYN"), the #1 seed on a second line. Tap → season page. Phone: one column, plates 96px tall. Desktop: a 3-column wall.
 
 ```
 ┌─────────────────────────────────────────┐
@@ -524,7 +530,7 @@ Chip row under the title: Trophy room · All-time · Records · Trades · Drafts
 
 **Records (`#/history/records`)**: the eight lists as chips (High score, Low score, Blowouts, Closest, Most PF, Fewest PF, Best season, Worst season), top 10 each, same row content as today. #1 gets `--t-score` numerals; 2–10 are table rows. Each row links to the season page (and the team). Desktop shows two lists side by side. Note: "Finished regular seasons." or "Regular season and championship bracket games." as today.
 
-**Trades (`#/history/trades`)**: header note "N trades since 2015". Table: Manager, Trades (and per year), Picks out/in, Players out/in. Tapping a row expands partners as bars (name, bar on a yard-line axis, count); one open at a time; open row is in the URL. Below, new: **Trade log**, every trade newest first, filter by manager and year: date, the two teams, what each side gave (players by name, picks as "2025 R1 (from Team Snake)", FAAB as "$12"). Player names for Sleeper-era trades come from `loadPlayers`.
+**Trades (`#/history/trades`)**: the **Trade log** comes first, then the Most trades and Partners rankings (the plan below is the original; section 14 has the log as built). Header note "N trades since 2015". Table: Manager, Trades (and per year), Picks out/in, Players out/in. Tapping a row expands partners as bars (name, bar on a yard-line axis, count); one open at a time; open row is in the URL. **Trade log**: every trade newest first, filter by manager and year: date, the two teams, what each side gave (players by name, picks as "2025 R1 (from Team Snake)", FAAB as "$12"). Player names for Sleeper-era trades come from `loadPlayers`.
 
 **Drafts (`#/history/drafts`)**: season select and team select as today (team overrides season). Rows: pick (round 1 in gold), player and position · NFL team, drafting team. Desktop: the chosen season as a 4-round × 12-pick board. Note kept: Sleeper's 2026 draft set up rosters for the move and isn't listed.
 
@@ -785,7 +791,7 @@ Each phase ends with `npm run build` producing a `dist/` that could ship.
 5. Draft history: the 2015 startup draft isn't in `data/history.json` yet (the 2015–2018 build has 144 picks, which is 2016–2018). Is it expected from MFL, or should the note stop mentioning it?
 6. Any league content to add that isn't in an API: a commissioner's note, payout tracker, punishment for last place, a photo of the real trophy?
 7. Is `?league=<id>` for other Sleeper leagues still wanted? It works for live screens only; keeping it adds a "no history" state to five screens.
-8. Tiebreak detail: `standings.js` applies head-to-head among tied teams using whatever games they have played; Dynasty Command's rule applies it only when every tied team has met the others, and restarts the order after each split. Which matches how the league rules it? The plan keeps `standings.js` as is, and the odds simulation follows whichever is chosen.
+8. Tiebreak detail: `standings.js` applies head-to-head among tied teams using whatever games they have played; Dynasty Command's rule applies it only when every tied team has met the others, and restarts the order after each split. Which matches how the league rules it? The plan keeps `standings.js` as is, and the odds simulation follows whichever is chosen. **Answered in part (owner, 2026-12-02):** in a tie of three or more, each team's combined head-to-head record among all the tied teams ranks them once; teams still level go to total points, then all-play. Games against a team already ranked keep counting, so `standings.js` stays as is. Tied teams that haven't all met is still open.
 9. Ported logic lives here as a copy with no link back. If Dynasty Command later fixes one of these modules, should this site be re-ported by hand when noticed, or on a schedule?
 10. Odds and power rankings need a weekly script run. By hand on Tuesdays, or a scheduled GitHub Action that commits `data/season.json` (each commit to the published branch is a deploy)? Without either they go stale and hide themselves.
 11. Projections: the plan uses Sleeper's public projections feed alone (free, no key, undocumented, RotoWire's numbers). The alternatives are adding ESPN's projections through a build script (free, undocumented, closer to Dynasty Command's blend, but only as fresh as the last script run), or cutting win likelihood, odds and power rankings. Which?
@@ -849,6 +855,7 @@ Planned 2026-11-29 after the owner said the Teams tab felt barren. Owner decisio
 - Underlined lens tabs sit on the gold rule. Labels appear once, in a header row.
 - The desktop row starts at 1180px; below that the phone row stretches.
 - A lens whose source is down shows an error in place of the list.
+- Odds on Teams and team pages use the same exact clinch marks as Standings and Odds. The Standings lens's week column shows the opponent alone until kickoff, then the score. The team page's Owners module shows only for teams that have changed hands; with one owner the hero already names them.
 
 ## 12. Homepage redesign (Fable, 2026-11-29)
 
@@ -866,16 +873,16 @@ The owner called the Scores homepage boring. Fable's mock, approved with Week le
    - Desktop mirrors the two sides around the win chance.
 4. **Week leaders:** the top five starters, with Sleeper projections. Past weeks load their own projections.
 5. **Playoff race:**
-   - A "95%+" strip, a row for each team in doubt, and an "Out" strip.
+   - A "95%+" strip, a row for each team in doubt, and an "Out" strip. Each strip names where it goes at every width (Standings, Draft race).
    - While live, each row shows its swing since the week began and a notch at the pre-week odds.
-   - `store.baseOdds` is the simulation without live finals, run once per completed week.
+   - `store.baseOdds` is the simulation without live finals, run once per completed week and again when a roster changes.
    - When the live odds don't use projected finals (any game without a win chance), rows show records instead of a swing.
    - Once the week is final, rows show next week's opponent.
 
 Cut from the homepage: the full standings, power rankings, the draft race (linked from the Out strip), the record book and the avatar-only playoff line. Styles are scoped under `.home`: matchup.css's global `.sc` and the old global `.wk` collided before.
 
 Homepage review fixes and notes:
-- **Season odds run in a Web Worker** (`src/oddsWorker.js`). One 5,000-season run blocked a phone for about 1.3s at 4× CPU throttling, and the homepage reruns it as live finals move. The longest main-thread task is now about 205ms. `oddsBusy` tells "still running" apart from "unavailable", and the live and pre-week odds share one run when no game is live.
+- **Season odds run in a Web Worker** (`src/oddsWorker.js`). One 5,000-season run blocked a phone for about 1.3s at 4× CPU throttling, and the homepage reruns it as live finals move. The longest main-thread task is now about 205ms. `oddsBusy` tells "still running" apart from "unavailable". The simulation waits for every rostered player: screens load this week's starters first, and a run on that partial list left everyone else out of the later weeks' lineups (Ronnie420's title odds read 8% in place of 19% on most first visits). A roster change (a trade, pickup, drop, or IR or taxi move) reruns both, with the last result left on screen until the new one is ready. The live and pre-week odds share one run when no game is live.
 - Before kickoff without ESPN, projected totals fall back to the sum of Sleeper projections, so they don't read 0.0.
 - Renamed the classes that other pages' globals leaked into: `.hp-seed`, `.hp-plate`, `.hp-race`, `.rsc`.
 - **Playoff weeks (built):**
@@ -883,7 +890,7 @@ Homepage review fixes and notes:
   - The week title carries the round name.
   - Bye teams get their own row.
   - A championship week that's final shows champion, runner-up and margin.
-  - The playoff race becomes a bracket strip: seeds are the standings rank; sides not set yet read "Winner of the round before". The strip warns when Sleeper's bracket seats different teams from the bylaws.
+  - The playoff race becomes a bracket strip, on playoff weeks and on the current week once the regular season is over (a past regular week ends with its games): seeds are the standings rank; sides not set yet read "Winner of the round before". The strip warns when Sleeper's bracket seats different teams from the bylaws.
   - A banner above the games flags when Sleeper's bracket breaks the bylaws: the wrong six teams, or semifinals not re-seeded (`semisAgree`: 1 plays the lowest seed left, 2 the highest).
   - The day after the title game, the homepage stays on the championship week.
   - Once the regular season is over, the odds worker isn't run.
@@ -912,17 +919,18 @@ Homepage review fixes and notes:
   - Each page has a roster plate, a career strip, four facts, a week-by-week strip for this season, points by owner as rows and one moves timeline. The timeline includes "changed teams" rows where MFL's waiver and free-agent moves weren't kept.
   - Regular seasons only; no best-weeks section (owner's call).
   - The Players tab is the third Teams sub-tab, with All-time, This season and Traded lenses, position chips and an Everyone/Rostered now filter.
-- **Search** (`src/ui/search.jsx`): the top bar's magnifier, `/` or Ctrl/Cmd+K. It covers players, owners, teams by every name they've had, seasons and the bylaws, all from data already in the browser.
+- **Search** (`src/ui/search.jsx`): the top bar's magnifier, `/` or Ctrl/Cmd+K. It covers players, owners, teams by every name they've had, seasons, the bylaws, the Odds page and, while the regular season runs, the homepage's Playoff odds and (last two weeks) Playoff scenarios, which it scrolls to. All from data already in the browser.
 - **Ticker:** a TV bottom line. One matchup at a time is stacked with an F when final, then its starters scroll past before the next matchup.
-- **Trade deadline:** a countdown at the top of the homepage to week 13's first kickoff, read from ESPN. It hides after kickoff. The bylaws don't state the deadline yet.
+- **Trade deadline:** a countdown at the top of the homepage to week 13's first kickoff, read from ESPN, on the current week only. It hides after kickoff. The bylaws don't state the deadline yet.
 
 ## 14. Homepage additions and the trade log (2026-12-01)
 
 - **Hierarchy (phone first).** Week bar, then **Highlights** (high and low score, closest game and biggest blowout as a ledger: label, team or "A over B", number), then **Matchups** (each game its own card below 1000px, so a game's two teams read as one unit), then Week leaders.
 - **Duds.** The five starters furthest under their projection, under Leaders: the lead number is what he scored, his projection under it. While a week is live, only players whose games are over count.
+- **Player names link** to player pages in Leaders, Duds and the matchup sheet's lineups (not inside rows that are already links: game cards and Bench regret).
 - **Bench regret.** Finished weeks only, and only the teams whose best lineup (league slots, from that week's starters and bench) would have won a game they lost. Each lists every lineup change the best lineup makes, as "Started C. Bell 0.00 over T. Dell 20.50", with the points left and the margin lost by. A bench player is paired only with a starter whose own slot he could have taken (a matching, not a guess); a change that needs others moved between slots is marked SHUFFLE. The matchup sheet marks the same losses "Cost the game".
-- **Playoff odds** (`src/ui/scenarios.jsx`, `scenarios.js seedRow`), under the playoff race: a team-by-seed grid, each contender once in standings order, with its chance of seeds 1-6 and of missing from the 5,000-season simulation (its likeliest finish in bold, "<1%"/">99%" never 0/100, "IN" in a locked seed) and a CLINCHED badge from the exact math. Each row leads with the team's current place (the race's grey numeral) and the race's gold playoff line sits between 6 and 7. The column header sticks under the top bar. It shows all season: until the last two regular weeks (when the exact math switches on) the CLINCHED badges and the teams left off come from the record-only rule (clinch.js), and a 0 share reads "<1%", since nothing is known to be impossible yet. Chosen over a per-team "most likely seed" (two teams both "6 SEED", no 5) and a per-seed board (one team leading two seeds); the grid shows both at once.
-- **Playoff scenarios** (`scenarios.js`, `src/ui/scenarios.jsx`), its own module under Playoff odds: for each team with something on the line this week, the shortest lists of this week's results that lock the 1 or 2 seed, clinch a bye, clinch a playoff spot, or eliminate it, strongest outcome first; a path shows once, under the strongest thing it clinches (the ACLiens' "Win vs Nube Jack City + Pissflappers win vs Ronnie420" reads under "Can clinch 1 seed with", not as a bye). Seeds 3-6 are left to the odds grid. Teams list in standings order, each header leading with its current place, so the race, the odds grid and the scenarios read in one order. Each path is one option: a rule down its left side, "+" joining the results inside it, and an OR divider (OR, then a hairline) between options ("Win vs Ronnie420 / OR / CJ's Team win vs Phantom Lurkin' Turdz + Team Mikey D win vs Team Snake"), so a "+" never reads as applying across an OR. The owner's report: with OR and + in one column, Pissflappers read as needing Mikey D's win either way. When one option is the team's own result alone, every option without the team's game starts with the other result, written out, so each option is a complete scenario ("Loss vs CJ's Team / OR / Win vs CJ's Team + Willis Warriors win + Philadelphia Pissflappers win"; owner: the bare version read as if a Willis win and a Pissflappers loss saved the Turdz even after a loss; Fable's call). Ronnie420's two loss options stay separate rather than merging into one with an OR inside it. An option with no W/L line holds win or lose. Tried and cut: labelled alternatives ("Or, win or lose:") and splitting each outcome into win and loss rows. Exact, not simulated: every win/loss result of the games left; a spot that could come down to points is never called clinched or lost. Every path shows; in the last regular week another team's result reads just "Team Snake win". Every result is a "+" column, a W/L tile for the team's own game or the winner's avatar, then the text; gold for clinch labels, red for eliminated; two columns from 900px. The race, Odds and Standings use the same exact clinch marks (`exactMarks`), and Standings loads the schedule itself so its marks don't depend on visiting the homepage first.
+- **Playoff odds** (`src/ui/scenarios.jsx`, `scenarios.js seedRow`), under the playoff race: a team-by-seed grid, each contender once in standings order, with its chance of seeds 1-6 and of missing from the 5,000-season simulation (its likeliest finish in bold, "<1%"/">99%" never 0/100, "IN" in a locked seed) and a CLINCHED badge from the exact math. Each row leads with the team's current place (the race's grey numeral) and the race's gold playoff line sits between 6 and 7. The column header sticks under the top bar. It shows all season: until the last two regular weeks (when the exact math switches on) the CLINCHED badges and the teams left off come from the record-only rule (clinch.js), and a 0 share reads "<1%", since nothing is known to be impossible yet. Chosen over a per-team "most likely seed" (two teams both "6 SEED", no 5) and a per-seed board (one team leading two seeds); the grid shows both at once. A link under it goes to the Odds page (power and title odds).
+- **Playoff scenarios** (`scenarios.js`, `src/ui/scenarios.jsx`), its own module under Playoff odds: for each team with something on the line this week, the shortest lists of this week's results that lock the 1 or 2 seed, clinch a bye, clinch a playoff spot, or eliminate it, strongest outcome first; a path shows once, under the strongest thing it clinches (the ACLiens' "Win vs Nube Jack City + Pissflappers win vs Ronnie420" reads under "Can clinch 1 seed with", not as a bye). Seeds 3-6 are left to the odds grid. Teams list in standings order, each header leading with its current place, so the race, the odds grid and the scenarios read in one order. Each path is one option: a rule down its left side, "+" joining the results inside it, and an OR divider (OR, then a hairline) between options ("Win vs Ronnie420 / OR / CJ's Team win vs Phantom Lurkin' Turdz + Team Mikey D win vs Team Snake"), so a "+" never reads as applying across an OR. The owner's report: with OR and + in one column, Pissflappers read as needing Mikey D's win either way. When one option is the team's own result alone, every option without the team's game starts with the other result, written out, so each option is a complete scenario ("Loss vs CJ's Team / OR / Win vs CJ's Team + Willis Warriors win + Philadelphia Pissflappers win"; owner: the bare version read as if a Willis win and a Pissflappers loss saved the Turdz even after a loss; Fable's call). Ronnie420's two loss options stay separate rather than merging into one with an OR inside it. An option with no W/L line holds win or lose. Tried and cut: labelled alternatives ("Or, win or lose:") and splitting each outcome into win and loss rows. Exact, not simulated: every win/loss result of the games left; a spot that could come down to points is never called clinched or lost. Every path shows; in the last regular week another team's result reads just "Team Snake win". Every result is a "+" column, a W/L tile for the team's own game or the winner's avatar, then the text; gold for clinch labels, red for eliminated; two columns from 900px. The race, Odds, Standings and Teams use the same exact clinch marks (`exactMarks`), and Standings loads the schedule itself so its marks don't depend on visiting the homepage first.
 - **Revenge games** (`derive.js revengeGames`, `src/ui/revenge.jsx`): a starter facing a team that traded him away within the last year, when that trade was his last move. No drops, no defenses. A line on the game card ("REVENGE D. Henry vs Philadelphia Pissflappers", his points once his game starts) and a list in the matchup sheet, before and during a week only: never on a final week.
 - **Trade log: trace only.** Each team that got pieces is a heading with its pieces under it, one line each. A pick reads as the pick and the player taken with it ("2021 1.07 → Javonte Williams RB"); a pick the team traded on before the draft gets its own line with a PICK TRADED badge, then "Frank Booth drafted Javonte Williams RB" (team name that season). No points, totals or winners: with picks and players moving this often, points can't fairly judge a trade (owner's decision, with Fable). Player pages use the same rows.
 - Tried and cut: trade winners and a Most lopsided list (points following the pieces credited flips with careers someone else used and ranked old pick hauls first), and an "On this day" strip (neither row was really an anniversary, and it pushed the scores down).

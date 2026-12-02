@@ -52,7 +52,7 @@
 .sp-team { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0; font: italic 400 15px/1.2 var(--f-text); color: var(--ink); }
 .sp-over { font: var(--t-sub); color: var(--ink-2); }
 .sp-over a { display: inline-block; padding: 15px 0; margin: -15px 0; }
-.sp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.sp-tiles { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: var(--s-3); margin: 0; padding-top: var(--s-3); border-top: 1px solid var(--line); }
 .sp-tiles div { min-width: 0; }
 .sp-tiles dt { margin-bottom: 4px; }
 .sp-tiles dd { margin: 0; font: 800 26px/1 var(--f-board); color: var(--ink); white-space: nowrap; }

@@ -10,12 +10,13 @@ import { league, leagueError, ensureWeek, viewOf, refresh, liveForecast, players
 import { Avatar, Shield, StatusTag, TeamLink, franchiseOf, rec, fx, ordinal } from "../ui/bits.jsx";
 import { Loading, Empty, Failed, Module } from "../ui/states.jsx";
 import { MatchupSheet } from "./matchup.jsx";
-import { weekStatus, leaderOf } from "../live.js";
+import { weekStatus, leaderOf, projOf } from "../live.js";
 import { weekPulse, weekLeaders, weekDuds, weekBenchRegret, playoffWeek, bracketRounds, bracketAgrees, semisAgree } from "../../derive.js";
 import { clinchStatus } from "../../lib/ported/clinch.js";
 import { exactMarks } from "../../scenarios.js";
 import { Roll } from "../ui/motion.jsx";
 import { TradeDeadline } from "../ui/deadline.jsx";
+import { PlayerLink } from "../ui/playerlink.jsx";
 import { Scenarios } from "../ui/scenarios.jsx";
 import { useRevenge, RevengeLine } from "../ui/revenge.jsx";
 import "./scores.css";
@@ -24,16 +25,6 @@ const pc = (p) => p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 10
 const lastName = (p) => !p ? "…" : p.pos === "DEF" ? p.name : p.name.replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/, "").split(" ").slice(1).join(" ") || p.name;
 const shortName = (p) => !p ? "…" : p.pos === "DEF" ? p.name : p.name.replace(/^(\S)\S*\s+/, "$1. ");
 const real = (x) => x.id && x.id !== "0";
-/**
- * A side's projected final before kickoff. Without ESPN every starter's state is unknown and the model's final is
- * just the points so far (0), so fall back to the sum of Sleeper's projections; null when there are none.
- */
-const projOf = (f) => {
-  if (!f) return null;
-  if (!f.counts.unknown) return f.projectedFinal;
-  const p = Object.values(f.rows).map((r) => r.projection).filter((x) => x != null);
-  return p.length ? p.reduce((a, b) => a + b, 0) : null;
-};
 
 // Points a side gained since the last poll, shown for that poll in place of its projection.
 const seen = new Map();
@@ -198,7 +189,7 @@ function Leaders({ pairs, w, proj }) {
     <ol class="ldr">{rows.map((x, i) => { const p = P?.[x.id], pr = proj?.get(x.id) ?? null, dv = pr != null ? x.points - pr : null;
       return <li key={x.id} class="ldr-row">
         <span class="hp-seed">{i + 1}</span><Shot id={x.id} pos={p?.pos} />
-        <span class="who"><span class="ldr-name">{p?.name ?? "…"}</span><span class="ldr-sub"><span>{[p?.pos, p?.team || "FA"].filter(Boolean).join(" · ")}</span><span class="tm"><Avatar team={x.team} size={16} /><span class="nm">{x.team.name}</span></span></span></span>
+        <span class="who"><span class="ldr-name">{p ? <PlayerLink sid={x.id}>{p.name}</PlayerLink> : "…"}</span><span class="ldr-sub"><span>{[p?.pos, p?.team || "FA"].filter(Boolean).join(" · ")}</span><span class="tm"><Avatar team={x.team} size={16} /><span class="nm">{x.team.name}</span></span></span></span>
         <span class="ldr-cell d"><Avatar team={x.team} size={24} /><TeamLink team={x.team} /></span>
         <span class="ldr-cell r d"><span class="v dim">{pr != null ? fx(pr, 1) : "—"}</span></span>
         <span class={`ldr-cell r d${dv == null ? "" : dv >= 0 ? " over" : " under"}`}><span class="v">{dv == null ? "—" : `${dv >= 0 ? "+" : "−"}${fx(Math.abs(dv), 1)}`}</span></span>
@@ -218,7 +209,7 @@ function Duds({ pairs, w, proj, done }) {
     <ol class="ldr duds">{rows.map((x, i) => { const p = P?.[x.id];
       return <li key={x.id} class="ldr-row">
         <span class="hp-seed">{i + 1}</span><Shot id={x.id} pos={p?.pos} />
-        <span class="who"><span class="ldr-name">{p?.name ?? "…"}</span><span class="ldr-sub"><span>{[p?.pos, p?.team || "FA"].filter(Boolean).join(" · ")}</span><span class="tm"><Avatar team={x.team} size={16} /><span class="nm">{x.team.name}</span></span></span></span>
+        <span class="who"><span class="ldr-name">{p ? <PlayerLink sid={x.id}>{p.name}</PlayerLink> : "…"}</span><span class="ldr-sub"><span>{[p?.pos, p?.team || "FA"].filter(Boolean).join(" · ")}</span><span class="tm"><Avatar team={x.team} size={16} /><span class="nm">{x.team.name}</span></span></span></span>
         <span class="ldr-cell d"><Avatar team={x.team} size={24} /><TeamLink team={x.team} /></span>
         <span class="ldr-cell r d"><span class="v dim">{fx(x.proj, 1)}</span></span>
         <span class="ldr-cell r d under"><span class="v">−{fx(x.miss, 1)}</span></span>
@@ -406,7 +397,8 @@ export function Scores({ params }) {
   const idx = pw ? pw.games : d.matchups.map((_, i) => i);
   const pairs = idx.map((i) => d.matchups[i]);
   const fc = fcAll ? idx.map((i) => fcAll[i] ?? null) : null;
-  const playoffs = w >= (live.league.settings.playoff_week_start ?? 99) || live.completed >= live.lastRegular;
+  // The bracket: on playoff weeks, and on this week once the regular season is over. A past week ends with its games.
+  const bracket = w >= (live.league.settings.playoff_week_start ?? 99) || (w === live.shown && live.completed >= live.lastRegular);
   // Every side's score this season, this week included, to rank the week's high score.
   const seasonScores = [...Object.entries(live.weeks).filter(([k]) => Number(k) !== w).flatMap(([, pairs]) => pairs.flat().map((s) => s.points)), ...d.matchups.flat().map((s) => s.points)];
   const leaderProj = fc ? (new Map(fc.filter(Boolean).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).map((r) => [r.id, r.projection]))))) : pastProj.value[w] ?? null;
@@ -414,7 +406,7 @@ export function Scores({ params }) {
   const finalIds = fc ? new Set(fc.filter(Boolean).flatMap((f) => f.sides.flatMap((s) => Object.values(s.rows).filter((r) => r.state === "final").map((r) => r.id)))) : null;
   const dudDone = finalIds ? (id) => finalIds.has(id) : undefined;
   return <div class="home">
-    <TradeDeadline league={live} />
+    {w === live.shown ? <TradeDeadline league={live} /> : null}
     <WeekBar w={w} current={Math.min(live.current, last)} status={status} last={last} round={pw?.label} />
     {pw ? <BracketWarning d={d} /> : null}
     {pairs.length ? <>
@@ -430,8 +422,8 @@ export function Scores({ params }) {
       {status === "soon" ? null : <Duds pairs={pairs} w={w} proj={leaderProj} done={dudDone} />}
       {status === "final" ? <BenchRegret pairs={pairs} idx={idx} w={w} slots={d.slots} /> : null}
     </> : <Empty title={`No games in week ${w}.`} />}
-    {playoffs ? <Bracket d={d} /> : w === live.shown ? <Race d={live} status={status} /> : null}
-    {!playoffs && w === live.shown && live.completed < live.lastRegular && forecastInputs.value?.schedule ? <Scenarios d={live} schedule={forecastInputs.value.schedule} /> : null}
+    {bracket ? <Bracket d={d} /> : w === live.shown ? <Race d={live} status={status} /> : null}
+    {!bracket && w === live.shown && live.completed < live.lastRegular && forecastInputs.value?.schedule ? <Scenarios d={live} schedule={forecastInputs.value.schedule} /> : null}
     {params?.m != null ? <MatchupSheet d={d} w={w} m={Number(params.m)} status={status} /> : null}
   </div>;
 }

@@ -130,22 +130,24 @@ export function ensureForecast() {
 }
 
 // Season odds, live and pre-week. 5,000 simulated seasons take a phone over a second, so they run in a worker
-// (oddsWorker.js) and rerun only when the inputs move meaningfully: a new final week, history arriving, or a live
-// projected final changing by a point or more. The last result stays on screen while the next one runs.
+// (oddsWorker.js) and rerun only when the inputs move meaningfully: a new final week, history arriving, a roster
+// changing, or a live projected final changing by a point or more. The last result stays on screen while the next one
+// runs.
 // `baseOdds` is the same simulation without this week's live finals (the homepage's swing and notch); when no game
 // is live the two are one run.
 export const seasonOdds = signal(null);
 export const baseOdds = signal(null);
-/** Simulations still running: while any is, a missing result means "loading", not "unavailable". */
-export const oddsBusy = signal(0);
+const oddsRunning = signal(0), oddsWaiting = signal(false);
+/** Simulations running, or waiting on the player list: until then a missing result means "loading", not "unavailable". */
+export const oddsBusy = computed(() => oddsRunning.value > 0 || oddsWaiting.value);
 let oddsWorker = null, liveKey = null, baseKey = null;
 const asked = new Set();
 function simulate(key, d, inp, P, liveFinals, liveSd = null) {
   if (asked.has(key)) return;
-  asked.add(key); oddsBusy.value = asked.size;
+  asked.add(key); oddsRunning.value = asked.size;
   const args = { key, d, H: history.value, P, projByWeek: inp.projByWeek, schedule: inp.schedule, liveFinals, liveSd };
   const done = (value) => {
-    asked.delete(key); oddsBusy.value = asked.size;
+    asked.delete(key); oddsRunning.value = asked.size;
     if (key === liveKey) seasonOdds.value = value;
     if (key === baseKey) baseOdds.value = value;
   };
@@ -164,16 +166,26 @@ function simulate(key, d, inp, P, liveFinals, liveSd = null) {
 }
 effect(() => {
   const d = league.value, inp = forecastInputs.value, P = players.value, H = history.value;
-  if (!d || !inp || !P || inp.completed !== d.completed || d.completed >= d.lastRegular) { liveKey = baseKey = null; seasonOdds.value = null; baseOdds.value = null; return; }
+  if (!d || !inp || inp.completed !== d.completed || d.completed >= d.lastRegular) { liveKey = baseKey = null; seasonOdds.value = null; baseOdds.value = null; oddsWaiting.value = false; return; }
+  // Every rostered player first: screens load this week's starters ahead of the rest, and a simulation run on that
+  // partial list leaves every other player out of the later weeks' lineups (and wouldn't run again). A pickup mid-session
+  // is asked for here, with the last result left on screen.
+  const unknown = d.playerIds.filter((id) => id && id !== "0" && !(P && id in P));
+  oddsWaiting.value = unknown.length > 0;
+  if (unknown.length) { ensurePlayers(unknown); return; }
   const live = liveForecast.value, useLive = live?.every((m) => m.win);
   const liveFinals = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, live[i].sides[k].projectedFinal]))) : null;
   // Each side's spread over what it still has to play (the matchup forecast's variance), for the live week.
   const liveSd = useLive ? new Map(d.matchups.flatMap((g, i) => g.map((s, k) => [s.team.id, Math.sqrt(Math.max(0, live[i].sides[k].variance))]))) : null;
-  const nextBase = JSON.stringify([d.completed, !!H, null]);
+  // Who each team can start (forecast.js weekExpected): a trade, pickup, drop, or IR or taxi move reruns the odds.
+  const rosters = Object.entries(d.rosters).map(([id, r]) => [id, r.players.filter((x) => !r.reserve.includes(x) && !r.taxi.includes(x)).sort()]);
+  const stage = JSON.stringify([d.completed, !!H]) + " ", nextBase = stage + JSON.stringify(rosters);
   // The key moves with a live final changing by a point, or a side's remaining spread by a point (a game ending).
-  const nextLive = liveFinals ? JSON.stringify([d.completed, !!H, [...liveFinals].map(([id, v]) => [id, Math.round(v), Math.round(liveSd.get(id) ?? 0)])]) : nextBase;
-  if (nextBase !== baseKey) { baseKey = nextBase; baseOdds.value = null; simulate(nextBase, d, inp, P, null); }
-  if (nextLive !== liveKey) { const fresh = liveKey === null || !liveKey.startsWith(nextBase.slice(0, -5)); liveKey = nextLive; if (fresh) seasonOdds.value = null; simulate(nextLive, d, inp, P, liveFinals, liveSd); }
+  const nextLive = liveFinals ? nextBase + JSON.stringify([...liveFinals].map(([id, v]) => [id, Math.round(v), Math.round(liveSd.get(id) ?? 0)])) : nextBase;
+  // A new stage (a final week, history arriving) clears the last result; anything else leaves it up until the next.
+  const fresh = (key) => !key?.startsWith(stage);
+  if (nextBase !== baseKey) { if (fresh(baseKey)) baseOdds.value = null; baseKey = nextBase; simulate(nextBase, d, inp, P, null); }
+  if (nextLive !== liveKey) { if (fresh(liveKey)) seasonOdds.value = null; liveKey = nextLive; simulate(nextLive, d, inp, P, liveFinals, liveSd); }
 });
 
 /** Every player on a roster now or in any finished week's lineup or bench: best lineups need all their positions. */

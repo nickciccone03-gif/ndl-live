@@ -223,11 +223,13 @@
 
 .this-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lab win" "opp score"; gap: 6px var(--s-3); align-items: center;
   margin-top: var(--s-4); padding: var(--s-3); border: 1px solid var(--gold-lo); border-radius: var(--r-control); background: var(--surface-1); color: var(--ink); }
+.this-week + .facts { margin-top: var(--s-4); }
 .this-week:hover { border-color: var(--gold); }
 .this-week .label { grid-area: lab; color: var(--gold); }
 .tw-opp { grid-area: opp; display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .tw-name { font: 600 15px/1.2 var(--f-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-score { grid-area: score; font-size: 24px; font-weight: 800; color: var(--gold-hi); white-space: nowrap; }
+.tw-score.proj { color: var(--ink-2); font-weight: 700; }
 .tw-score i { font-style: normal; color: var(--ink-3); padding: 0 3px; }
 .tw-win { grid-area: win; font: var(--t-sub); color: var(--ink-2); text-align: right; }
 .tw-win b { font-size: 16px; color: var(--ink); }

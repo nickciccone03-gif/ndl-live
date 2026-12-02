@@ -7,9 +7,11 @@ import { Link } from "wouter-preact";
 import { ChevronRight, ChevronLeft, Share2 } from "lucide-preact";
 import { league, leagueError, history, historyError, ensureHistory, players, ensurePlayers, LEAGUE, NDL_LEAGUE, ensureForecast, seasonOdds, liveForecast, forecastInputs, oddsBusy } from "../store.js";
 import { useHashParams } from "../hash.js";
+import { weekStatus, projOf } from "../live.js";
 import { pctLabel } from "./odds.jsx";
 import { assetLabel } from "./history.jsx";
 import { clinchStatus } from "../../lib/ported/clinch.js";
+import { exactMarks } from "../../scenarios.js";
 import { ranksBy, teamWeeks, teamSeasons, rivalsOf, teamRecords, playerSeason, groupRanks, groupOf, pickInventory, teamMoves, tradeLedger, finishStrip, franchiseLeaders, seasonLeaders, draftRecord, withLiveSeason } from "../../derive.js";
 import XWALK from "../../data/players-xwalk.json";
 import { Avatar, Shield, Segments, TeamLink, rosterOf, FRANCHISES, rec, pct, fx, ordinal } from "../ui/bits.jsx";
@@ -45,11 +47,13 @@ function sources(fid) {
 const futureSeasons = (d) => [1, 2, 3].map((k) => String(Number(d.league.season) + k));
 const inventoryOf = (d) => pickInventory(d.tradedPicks ?? [], d.teams.map((t) => t.id), d.draftRounds ?? 4, futureSeasons(d));
 
-/** Season odds labelled the way the Odds table labels them: 100% and Out only when the record has decided it. */
+/** Season odds labelled the way the Odds table labels them: 100% and Out only once clinched or eliminated (exact from
+ * every result left once the schedule is loaded, else by record). */
 function oddsOf(d, team) {
   const o = seasonOdds.value?.teams.find((x) => x.id === team.id);
   if (!o) return null;
-  const c = clinchStatus(team, { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: d.league.settings.playoff_teams ?? 6 });
+  const field = d.league.settings.playoff_teams ?? 6, exact = exactMarks(d, forecastInputs.value?.schedule, field);
+  const c = exact ? exact.get(team.id) : clinchStatus(team, { teams: d.teams, completed: d.completed, lastRegular: d.lastRegular, byes: 2, playoffTeams: field });
   const out = c === "eliminated" ? false : null;
   return { rank: o.rank, playoffs: pctLabel(o.playoffs, c === "bye" || c === "playoffs" ? true : out), bye: pctLabel(o.bye, c === "bye" ? true : out), title: out === false ? "Out" : pctLabel(o.title) };
 }
@@ -93,7 +97,7 @@ const Streak = ({ team }) => { const s = streakOf(team); return s ? <span class=
 const LENSES = {
   standings: {
     label: "Standings", needs: "league", note: "Bylaw order: win %, head-to-head, points, all-play.",
-    meta: (d) => d ? `Through week ${d.completed}${d.inProgress ? ` · week ${d.shown} live` : ""}` : "",
+    meta: (d) => d ? `Through week ${d.completed}${weekStatus(d) === "live" ? ` · week ${d.shown} live` : ""}` : "",
     key: (r) => [r.team?.rank ?? 99], cut: (r, d) => r.team?.rank === (d?.league.settings.playoff_teams ?? 6), cutLabel: "Playoff line",
     cols: (d) => [["PF", "d"], ["Last 5", "d l"], [d ? `Week ${d.shown}` : "This week", "d l"], ["Playoffs", ""], ["Record", "h-lead"]],
     sub: (r) => r.team ? <><Pips weeks={r.last5} /><Streak team={r.team} /></> : null,
@@ -101,7 +105,7 @@ const LENSES = {
       <Cell key="pf" cls="d" v={r.team ? fx(r.team.pf, 0) : null}>{r.pfRank ? <span class="s">{ordinal(r.pfRank)}</span> : null}</Cell>,
       <span key="f5" class="ti-cell d form-cell"><span class="form5">{r.last5.map((w) => <i key={w.week} class={w.res}>{w.res}</i>)}</span><Streak team={r.team} /></span>,
       <span key="wk" class="ti-cell d">{r.opp ? <span class="ti-wk"><Avatar team={r.opp.team} size={24} /><span class="wk-opp">{r.opp.team.name}</span>
-        <span class={`wk-score${r.me.points > r.opp.points ? " up" : ""}`}><b>{fx(r.me.points, 1)}</b>–{fx(r.opp.points, 1)}</span></span> : null}</span>,
+        {weekStatus(d) === "soon" ? null : <span class={`wk-score${r.me.points > r.opp.points ? " up" : ""}`}><b>{fx(r.me.points, 1)}</b>–{fx(r.opp.points, 1)}</span>}</span> : null}</span>,
       <Cell key="po" cls="aux meter" v={r.labels?.playoffs}><Bar pct={r.labels?.playoffs === "Out" ? 0 : r.labels?.playoffs === "100%" ? 100 : (r.playoffP ?? 0) * 100} /></Cell>,
       <Cell key="lead" cls="ti-lead" v={r.team ? dash(r.team.w, r.team.l, r.team.t) : null}>{r.team ? <span class="s">{p3(r.team.pct)}</span> : null}</Cell>,
     ],
@@ -216,6 +220,7 @@ function ThisSeason({ d, team }) {
   const luck = team.games ? team.w + team.t / 2 - (team.allPct ?? 0) * team.games : null;
   const budget = d.league.settings.waiver_budget ?? 0;
   return <Module title={`${d.league.season} season`} meta={d.completed ? `Through week ${d.completed}` : "No weeks final"} id="season">
+    {now >= 0 ? <ThisWeek d={d} team={team} game={now} /> : null}
     <dl class="facts four">
       <div><dt class="label">Record</dt><dd class="board-num">{rec(team.w, team.l, team.t)}</dd><dd class="rk">{ranks.rec ? ordinal(ranks.rec) : "—"}</dd></div>
       <div><dt class="label">PF</dt><dd class="board-num">{fx(team.pf)}</dd><dd class="rk">{ordinal(ranks.pf)}</dd></div>
@@ -226,12 +231,11 @@ function ThisSeason({ d, team }) {
       <div><dt class="label">Lineups</dt><dd class="board-num">{team.eff ? `${Math.round(team.eff * 100)}%` : "—"}</dd><dd class="rk">of PP scored</dd></div>
       <div><dt class="label">FAAB</dt><dd class="board-num">${team.faab}</dd><dd class="rk">of ${budget} left</dd></div>
     </dl>
-    {now >= 0 ? <ThisWeek d={d} team={team} game={now} /> : null}
     <ol class="strip" aria-label="Week by week">{strip.map((w) => {
       if (w.future) {
-        const live = w.week === d.shown && now >= 0;
+        const live = w.week === d.shown && now >= 0, soon = weekStatus(d) === "soon";
         return <li key={w.week} class={`cell${live ? " now" : " future"}`}>{live
-          ? <Link href={`/week/${w.week}/game/${now}`} aria-label={`Week ${w.week}, in progress`}><span class="cw">{w.week}</span><span class="cr">•</span><span class="cs board-num">{fx(d.matchups[now].find((s) => s.team.id === team.id).points, 1)}</span></Link>
+          ? <Link href={`/week/${w.week}/game/${now}`} aria-label={`Week ${w.week}, ${soon ? "not started" : "in progress"}`}><span class="cw">{w.week}</span><span class="cr">•</span><span class="cs board-num">{soon ? null : fx(d.matchups[now].find((s) => s.team.id === team.id).points, 1)}</span></Link>
           : <span><span class="cw">{w.week}</span><span class="cr">·</span><span class="cs" /></span>}</li>;
       }
       if (w.bye) return <li key={w.week} class="cell"><span><span class="cw">{w.week}</span><span class="cr">BYE</span></span></li>;
@@ -249,11 +253,14 @@ function ThisSeason({ d, team }) {
 function ThisWeek({ d, team, game }) {
   const g = d.matchups[game], k = g.findIndex((s) => s.team.id === team.id), me = g[k], opp = g[1 - k];
   if (!opp) return null;
-  const win = liveForecast.value?.[game]?.win?.[k];
+  const status = weekStatus(d), f = liveForecast.value?.[game], win = f?.win?.[k];
+  // Before kickoff both scores are 0, so the card shows each side's projected final (nothing until they load).
+  const proj = status === "soon" && f ? [k, 1 - k].map((i) => projOf(f.sides[i])) : null, projected = !!proj?.every((x) => x != null);
   return <Link href={`/week/${d.shown}/game/${game}`} class="this-week pressable">
-    <span class="label">Week {d.shown}{d.inProgress ? "" : " · final"}</span>
+    <span class="label">Week {d.shown}{status === "final" ? " · final" : projected ? " · projected" : ""}</span>
     <span class="tw-opp"><Avatar team={opp.team} size={24} /><span class="tw-name">vs {opp.team.name}</span></span>
-    <span class="tw-score board-num">{fx(me.points, 1)}<i>–</i>{fx(opp.points, 1)}</span>
+    {status !== "soon" ? <span class="tw-score board-num">{fx(me.points, 1)}<i>–</i>{fx(opp.points, 1)}</span>
+      : projected ? <span class="tw-score proj board-num">{fx(proj[0], 1)}<i>–</i>{fx(proj[1], 1)}</span> : <span />}
     {d.inProgress && win != null ? <span class="tw-win"><b class="board-num">{pctLabel(win)}</b> to win</span> : <span />}
   </Link>;
 }
@@ -377,8 +384,7 @@ function YearByYear({ H, fid }) {
 /** Who has run this franchise, in order, with each owner's record, playoff trips and titles here. */
 function Owners({ H, fid }) {
   const rows = franchiseOwners(H, OWNERS, fid);
-  if (!rows.length) return null;
-  return <Module title="Owners" meta={`${rows.length} owner${rows.length === 1 ? "" : "s"}`} id="owners">
+  return <Module title="Owners" meta={`${rows.length} owners`} id="owners">
     <table class="htable"><caption class="sr-only">Owners of this franchise</caption><colgroup><col /><col style="width:22%" /><col style="width:22%" /><col style="width:16%" /></colgroup>
       <thead><tr><th class="l" scope="col">Owner</th><th scope="col">Seasons</th><th scope="col">Record</th><th scope="col">Titles</th></tr></thead>
       <tbody>{[...rows].reverse().map((s) => <tr key={s.from}>
@@ -569,7 +575,8 @@ export function TeamPage({ params }) {
     roster: d && team ? <Roster d={d} team={team} drafted={H ? Object.fromEntries(H.drafts.filter((x) => x.franchise === fid && XWALK[x.player.id]).map((x) => [XWALK[x.player.id], `${x.year} ${x.round}.${String(x.pick).padStart(2, "0")}`])) : null} /> : null,
     capital: d && team ? <Capital d={d} team={team} /> : null,
     moves: d && team && H && !H.liveError ? <Moves d={d} team={team} H={H} /> : null,
-    owners: H && m ? <Owners H={H} fid={fid} /> : null,
+    // Only where the team has changed hands: with one owner, the hero line already names them.
+    owners: H && m && franchiseOwners(H, OWNERS, fid).length > 1 ? <Owners H={H} fid={fid} /> : null,
     years: H ? <YearByYear H={H} fid={fid} /> : historyError.value ? <Failed title="Couldn't load league history." /> : <Module title="Year by year" id="years"><Loading label="Loading history" /></Module>,
     greats: H && m ? <Greats H={HL} fid={fid} live={live} /> : null,
     picks: H ? <DraftRecord H={HL} fid={fid} roster={d && team && d.rosters[team.id] ? new Set(d.rosters[team.id].players) : null} /> : null,

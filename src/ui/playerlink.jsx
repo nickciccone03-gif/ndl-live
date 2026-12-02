@@ -1,6 +1,7 @@
 // A player's name as a link to his player page. Takes his MFL id (`mfl`), his Sleeper id (`sid`), or a history pid
 // (`pid`: an MFL id, or "s:<Sleeper id>" for players new since MFL).
 import { Link } from "wouter-preact";
+import { LEAGUE, NDL_LEAGUE } from "../store.js";
 import XWALK from "../../data/players-xwalk.json";
 
 export function playerPath({ mfl = null, sid = null, pid = null }) {
@@ -11,6 +12,6 @@ export function playerPath({ mfl = null, sid = null, pid = null }) {
 }
 
 export function PlayerLink({ children, ...ids }) {
-  const href = playerPath(ids);
+  const href = LEAGUE === NDL_LEAGUE ? playerPath(ids) : null;   // player pages are only kept for The NDL
   return href ? <Link href={href} class="player-link">{children}</Link> : <>{children}</>;
 }
