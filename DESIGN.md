@@ -162,7 +162,7 @@ One authored moment: **the score change**. Everything else is quiet.
 
 Nothing fades in on scroll. Content is visible by default; motion only explains a change.
 
-`prefers-reduced-motion: reduce`: no rolls, no FLIP, no view transitions, no pulse, bars render at full width; the sheet and expanders appear instantly. Score changes still get the fading underline (it's opacity only).
+`prefers-reduced-motion: reduce`: no rolls, no FLIP, no view transitions, no pulse, bars render at full width; the sheet and expanders appear instantly; the ticker's pages change without the push. Score changes still get the fading underline (it's opacity only).
 
 ---
 
@@ -920,7 +920,7 @@ Homepage review fixes and notes:
   - Regular seasons only; no best-weeks section (owner's call).
   - The Players tab is the third Teams sub-tab, with All-time, This season and Traded lenses, position chips and an Everyone/Rostered now filter.
 - **Search** (`src/ui/search.jsx`): the top bar's magnifier, `/` or Ctrl/Cmd+K. It covers players, owners, teams by every name they've had, seasons, the bylaws, the Odds page and, while the regular season runs, the homepage's Playoff odds and (last two weeks) Playoff scenarios, which it scrolls to. All from data already in the browser.
-- **Ticker:** a TV bottom line. One matchup at a time is stacked with an F when final, then its starters scroll past before the next matchup.
+- **Ticker:** built like ESPN's BottomLine (2018 on): a fixed week label, one matchup stacked on the left (an F when final; live win chances from 600px; projected totals, marked proj, until a matchup's first game kicks off), and on the right its leaders flipped in a page at a time, each team as two lines (the team over its players), not every starter scrolling. Each side shows two (`live.js sideLeaders`): best projections before kickoff; top scorers so far while live, then best projections still to play; top scorers once final. A starter whose game hasn't started shows his Sleeper projection, marked proj, never a 0. Phones flip one player at a time (3.2s), 600px a team, 900px both teams (6s); then the next matchup. A mouse or keyboard focus holds it. No game counter.
 - **Trade deadline:** a countdown at the top of the homepage to week 13's first kickoff, read from ESPN, on the current week only. It hides after kickoff. The bylaws don't state the deadline yet.
 
 ## 14. Homepage additions and the trade log (2026-12-01)
