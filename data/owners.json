@@ -11,13 +11,14 @@
     "jakeh": "Jake Hamill",
     "mattc": "Matt Cameron",
     "mikek": "Mike Kolojay",
+    "willb": "Will Brown",
     "daltonb": "Dalton Baum",
     "martya": "Marty Accardi",
     "antdibart": "Ant Dibartolo",
     "jimi": "Jim Ivins",
     "antdeliz": "Ant Delizzio",
     "steveo": "Steve Ostrander",
-    "mikeyd": "Mikey D",
+    "mikeyd": "Mike Nasuti",
     "antdiorio": "Ant Diorio",
     "nickc": "Nick Ciccone",
     "stevej": "Steve Januzelli",
@@ -111,9 +112,16 @@
       },
       {
         "from": 2017,
-        "to": 2022,
+        "to": 2019,
         "owners": [
           "mikek"
+        ]
+      },
+      {
+        "from": 2020,
+        "to": 2022,
+        "owners": [
+          "willb"
         ]
       },
       {

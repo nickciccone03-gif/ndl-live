@@ -37,7 +37,7 @@ describe("data/owners.json", () => {
   it("splits a franchise's record between its owners", () => {
     const people = peopleRecords(H, O);
     const rows = franchiseOwners(H, O, "0008", people);
-    expect(rows.map((r) => r.owners[0])).toEqual(["mattc", "mikek", "daltonb", "martya"]);
+    expect(rows.map((r) => r.owners[0])).toEqual(["mattc", "mikek", "willb", "daltonb", "martya"]);
     const team = H.list.find((t) => t.id === "0008");
     expect(rows.reduce((n, r) => n + r.w, 0)).toBe(team.w);
     expect(rows.reduce((n, r) => n + r.l, 0)).toBe(team.l);

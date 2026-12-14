@@ -41,7 +41,7 @@ Another Sleeper league: add `?league=<id>` before the `#`. History is only kept 
 
 - `people`: an id (lowercase, no spaces) and the name shown on the site.
 - `franchises`: for each MFL franchise id, its stints in order.
-  - Each stint is `{ "from": 2017, "to": 2022, "owners": ["mikek"] }`.
+  - Each stint is `{ "from": 2017, "to": 2019, "owners": ["mikek"] }`.
   - Leave out `to` while the stint is still running.
   - Two ids in `owners` make co-owners.
 
